@@ -1,0 +1,232 @@
+# iOS App Starter
+
+Swift 6 libraries for iOS 27 and later. Validated with Xcode 27.3, Swift 6.4.4 and the iOS 27.3 SDK. Swift 6 language mode enables strict concurrency checking.
+
+| Product | Responsibilities | Dependencies |
+| --- | --- | --- |
+| Core | Dependency injection, typed notifications, Keychain, actor-isolated file cache and timeouts | FactoryKit |
+| Networking | HTTP requests, adapters, decoding, cancellable retries and optional traffic diagnostics | Core |
+| AppLogging | Category loggers, local OSLog output and optional remote reporting | Core, swift-log |
+| UI | Semantic design tokens and themes | SwiftUI, UIKit |
+| UITesting | SwiftUI hosting and image assertions for test targets | UI, SnapshotTesting |
+
+The name AppLogging keeps Apple’s swift-log module available as `Logging`. The GenerateMocks and GenerateScene executables run on the development Mac.
+
+See [UI documentation](Sources/UI/README.md) for branding and typography. The [Pokédex example](Example/README.md) demonstrates app-owned tab navigation, Clean Swift scenes, live search and SwiftData persistence.
+
+## Creating an app
+
+Use the [iOS App Starter skill](Skills/ios-app-starter/SKILL.md) directly from this checkout or run its generator with Swift 6.4.
+
+```sh
+Skills/ios-app-starter/scripts/starter create Sample ../Sample --bundle-id com.example.Sample
+Skills/ios-app-starter/scripts/starter add-feature ../Sample About
+```
+
+New apps include an `AGENTS.md` with project-specific commands, links to the local Starter skills, architecture guidance, UI and formatting conventions, and test rules. Keep its relative links in sync when moving the Starter checkout.
+
+Open `../Sample/Sample.xcworkspace` and select the Sample scheme. Home displays “Hello, World!” and the optional About link opens a second scene. The generated Modules package uses a relative dependency on this checkout. Keep the checkout available. No signing team is configured.
+
+Run `swift run GenerateMocks --package ../Sample/Modules` and `Scripts/dev lint --package ../Sample/Modules` from Starter to work only on the app package. Run `Scripts/dev test app` for a disposable scaffold, collision checks, mock regeneration, simulator tests and a Release build.
+
+Generated apps include a three-layer `AppIcon.icon` for Icon Composer and a native launch screen configured in `Configuration/Launch.plist`. The generator combines the icon layers into a centered vector mark at creation time. When rebranding, update `LaunchMark` and the light and dark `LaunchBackground` colors in the app asset catalog alongside the icon.
+
+Run `Scripts/verify` from the generated app to test both schemes and build Release. This command applies `LM_SKIP_METADATA_EXTRACTION=YES` to SwiftPM test products too. If adding App Intents, remove the app target setting and run `LM_SKIP_METADATA_EXTRACTION=NO Scripts/verify`.
+
+The [Starter audit](Skills/ios-starter-audit/SKILL.md) runs automatically when creating an app, adding a feature, repository or service, generating a scene in a Starter workspace, and running a newly generated app’s `Scripts/verify`. Failed generation rolls back the generator’s writes. Dry runs skip the audit. Run it directly after custom edits.
+
+```sh
+Skills/ios-starter-audit/scripts/audit Example
+Skills/ios-starter-audit/scripts/audit ../Sample --json
+Scripts/dev test audit
+```
+
+The audit checks SwiftPM dependencies, workspace and test wiring, scene structure, repository DI, actor services, Starter component name collisions, test conventions and mock freshness. It requires a trusted local manifest. Build and run tests separately to check behavior.
+
+Four other companion skills reuse the same local checkout.
+
+- [Stateless API repositories](Skills/ios-starter-repository/SKILL.md) covers Starter Networking, Core DI and offline tests with generated mocks.
+- [Actor services](Skills/ios-starter-service/SKILL.md) generate a cached service, DI registration, mocks and offline tests over an existing repository.
+- [Testing](Skills/ios-starter-testing/SKILL.md) covers generated mocks, deterministic concurrency and snapshots. Run `Skills/ios-starter-testing/scripts/test-target ../Sample SampleHomeTests` for an audited, focused package run.
+- [Feature views](Skills/ios-starter-feature/SKILL.md) covers simple, medium and full scenes, navigation, shared UI components and design tokens.
+
+For a stateless JSON GET repository in an existing generated feature, supply the contract explicitly. The following example decodes a list. Remove `--dry-run` to apply the changes.
+
+```sh
+Skills/ios-starter-repository/scripts/add-repository ../Sample Item --module SampleAbout \
+  --url https://api.example.com/items --list --field id:Int --field name:String --dry-run
+```
+
+After generating ItemRepository, add a service to the same module. The generator reads the existing model and fetch result, including whether the response is a list.
+
+```sh
+Skills/ios-starter-service/scripts/add-service ../Sample Item --module SampleAbout --dry-run
+Skills/ios-starter-service/scripts/add-service ../Sample Item --module SampleAbout
+```
+
+The interactor can resolve `@Injected(\.itemService) private var service: any ItemService`. Core's `SharedTask` shares a load and retains successful results until invalidated. Call `await service.invalidate()` before fetching fresh data. Existing waiters finish with their original request. A cancelled caller leaves the shared load running. For keyed resources, see Pokédex's bounded detail cache.
+
+## Exporting a take-home submission
+
+```sh
+Skills/ios-app-starter/scripts/starter export ../Sample ../Sample-Submission
+../Sample-Submission/Scripts/verify
+Skills/ios-app-starter/scripts/starter export ../Sample ../Sample-Minimal --minimal
+```
+
+The default development export includes `AGENTS.md`, six project skill entries under `.agents/skills`, and the generators, templates and audit under `Packages/Starter`. Open the exported folder in Codex to continue development. For custom navigation, use `add-feature --no-route` and connect the new screen in the existing navigation. Use `--minimal` to omit the skills, tools and optional libraries the app does not use.
+
+Use a new sibling directory. The reviewer copy contains the workspace, app, configuration, Modules, reusable Starter libraries and standalone verification scripts. It does not need your Starter checkout. First-time SwiftPM resolution requires internet access. Review the copied files for credentials, update your README and include custom resources outside these folders manually. Continue development in the original app.
+
+## Creating a SwiftUI scene
+
+Use `--style simple` for a screen, `--style medium` for a screen with an observable view model, or `--style full` for a configurator, interactor protocol and implementation, presenter, view model and screen. The CLI supports the same flag for `create`, `add-feature` and `GenerateScene`. The default and Xcode templates use full scenes. Each style generates one relevant Swift Testing suite. Replace the sample behavior and tests together.
+
+Run these commands from the Starter checkout. The first previews all destinations. The second writes the files.
+
+```sh
+swift run GenerateScene PokemonFavorites --module PokedexHome --package Example/Modules --dry-run --json
+swift run GenerateScene PokemonFavorites --module PokedexHome --package Example/Modules
+```
+
+For full scenes, name interactor methods after user or lifecycle events, such as `retryButtonTapped()` and `paginationFooterAppeared()`. Keep a distinct method for every event even when several forward to the same private operation. Views report events, interactors decide what to do, presenters update display state, and views render that state.
+
+Use an UpperCamelCase scene name without a `Screen` suffix. The package path defaults to the current directory and can point to another trusted local package. The generator evaluates its manifest with SwiftPM. The existing production target must depend on Starter’s `UI` product. Its companion test target must depend on the production target. Both must use automatic source discovery and the standard layout.
+
+- Production files go in `Sources/<Module>/Scenes/<Scene>/`.
+- Tests go in `Tests/<Module>Tests/`. Make sure the target is already in your test plan.
+- Wire the new screen into the app’s DI factory and navigation as needed. The generator leaves manifests, test plans, factories and routes unchanged.
+
+For automation, run `swift run --package-path <starter-checkout> GenerateScene <Scene> --module <Module> --package <absolute-package-path> --dry-run --json`. On success, stdout contains a JSON object with `dryRun` and an ordered `files` array of absolute paths. Omit `--dry-run` to apply the same checks and create files. Errors go to stderr with nonzero exit status. Existing destination files block the entire operation. Run the consuming package’s test plan after generation.
+
+### Xcode
+
+Run `Scripts/dev templates` once. It links this checkout’s Templates directory into your user file templates and refuses to replace another installation. Keep the checkout in place. The CLI works independently of this installation.
+
+1. Create or select the scene folder under `Sources/<Module>/Scenes`. Press **⌘N** and choose **iOS App Starter → Scene**. Enter the scene name.
+2. Select `Tests/<Module>Tests`. Press **⌘N** and choose **iOS App Starter → Scene Tests**. Enter the same scene name and the production module name.
+
+Run `Scripts/dev test scene` to check installation, dry runs, collisions, template substitutions, formatting and simulator tests in a disposable copy of the Pokédex modules.
+
+## Composition
+
+Add Core and the service products you need to the consuming target. Resolve dependencies with `@Injected` in the interactor or medium scene view model. Mark injected properties in observable models with `@ObservationIgnored`. Keep scene-specific types out of the global container.
+
+```swift
+import AppLogging
+import Core
+import Networking
+
+let container = DIContainer.shared
+let repository = container.httpRepository()
+let logger = container.log("Search")
+let notifications = container.notificationCenter()
+```
+
+| Registration | Lifetime | Reason |
+| --- | --- | --- |
+| notificationCenter | Cached | Observers and senders use the same private center per container. |
+| urlDataLoader | Cached | Reuse a URLSession and its connection pool. |
+| remoteLogger | Cached | Categories share a backend. The default discards remote events. |
+| keychain | Transient | Starter serializes writes and deletes across service instances in the same process. Other processes sharing the access group can still modify items. |
+| httpRepository | Transient | Supplies the registered loader and fresh decoder to customHTTPRepository. |
+| customHTTPRepository | Transient | Uses the supplied loader and decoder directly. |
+| log(category) | Transient | Category and backend are captured at construction. |
+
+Register overrides before resolution. Existing objects retain their original dependencies. Use `container.notificationCenter.register { NotificationCenter.default }` when system-wide delivery is needed. URLSession’s default configuration can share system cookie, credential and cache storage. Register an ephemeral session or a generated loader mock when isolation matters.
+
+### Declaring dependencies
+
+Extend `DIContainer` in the module that owns the service. The namespace defaults to `DIContainer.self` across modules. Pass `namespace:` to isolate registrations with identical keys and signatures. The key defaults to the calling property name via `#function`. Pass an explicit `key:` when declaring multiple dependencies in one function or forwarding through a helper.
+
+```swift
+import Core
+
+actor SearchCache {}
+
+extension DIContainer {
+    var searchCache: Dependency<SearchCache> {
+        dependency(scope: .cached) { SearchCache() }
+    }
+}
+
+let isolated = DIContainer()
+let cache = isolated.searchCache()
+isolated.searchCache.register { SearchCache() }
+isolated.searchCache.resetCache() // Evict the value and retain the override.
+isolated.searchCache.reset()      // Restore the original constructor and evict the value.
+```
+
+- `DIContainer.shared` is the app default. Each `DIContainer()` owns independent storage. Resolve nested dependencies through `self` so they use the receiving container.
+- `Dependency<Value>` is a callable handle. A retained handle observes later changes. The default scope `.transient` runs the constructor on every resolution. `.cached` reuses the result per container until eviction, replacement or reset. Container-wide `resetCache()` and `reset()` have the same semantics as their single-dependency counterparts. Reset cached consumers separately if their dependencies change.
+- Use `Dependency<Value>` for Sendable services and `ParameterizedDependency<Parameter, Value>` with `parameterizedDependency` for runtime arguments such as `container.log("Search")`. Use `MainActorDependency<Value>` with `dependency { @MainActor in ... }` for services such as `container.pokemonLibrary()`. For main-actor constructors with arguments, use `MainActorParameterizedDependency<Parameter, Value>` with `parameterizedDependency { @MainActor input in ... }`. Main-actor and parameterized services are transient. Each call passes the current argument to the registered constructor. Override with `container.log.register { category in ... }` and restore with `container.log.reset()`. Weak sharing, custom scopes and injection property wrappers are outside this API.
+- Use `ThrowingDependency<Value, Failure>`, `ThrowingParameterizedDependency<Parameter, Value, Failure>`, `ThrowingMainActorDependency<Value, Failure>` or `ThrowingMainActorParameterizedDependency<Parameter, Value, Failure>` for throwing constructors. Resolution propagates the declared error with `try`. Cached services retry after failure and cache only successful values. The corresponding nonthrowing aliases use `Never` and require no `try`.
+- The [Core adapter](Sources/Core/DI/DIContainer.swift) keeps FactoryKit private. It identifies registrations by namespace, signature (including any parameter type), value type and static key. Scope is independent of identity. Changing the backend requires updating the adapter and package dependency only.
+
+## Using the services
+
+- Build a custom repository with `container.customHTTPRepository((loader: loader, decoder: decoder))`. Successful data requests return a nonoptional HTTP response. Use the decoding closure for caller-isolated state and the standard decoding overload for work off the caller’s actor.
+- Use contextual adapter factories, for example `requestAdapters: [.acceptRequestHeader(), .bearerAuthorizationRequestAdapter(token: token), .queryItemsAdapter(items: items)]`. Credential providers run on each attempt.
+- Retries are opt-in. Pass `.counterRetrier(maxRetryCount: 2, retryDelay: .milliseconds(500))` for transient failures on idempotent methods. Timeouts also take Swift Duration, for example `try await withTimeout(.seconds(3)) { … }`. Cancellation is cooperative.
+- Use `logger.info("Loaded", arguments: ["source": "cache"])` for structured metadata. Errors default to remote delivery when a backend is configured. Pass `isRemote: false` for local events. Keep secrets out of messages and metadata.
+- Use MainActorMessage for actor-local notifications and AsyncMessage for transferable events. Retain the observation token.
+- Resolve a file cache by element type and pass its location as a tuple. Each resolution returns a fresh cache or throws a path validation error. Retain one instance per file.
+
+```swift
+let fileCache = container.fileCache(for: String.self)
+let cache = try fileCache((directory: nil, fileName: "resources", baseDirectoryURL: .cachesDirectory))
+```
+
+## Verification
+
+Run `Scripts/dev lint` to check tests and generated mocks. Run `Scripts/dev test` for all tooling integration suites. See [developer commands](Scripts/README.md) for focused checks, formatting and Git hooks.
+
+Open `Package.swift` in Xcode, select `iOS-App-Starter-Package` and press ⌘U to run the `Starter` plan. For Pokédex, open `Example/Pokedex.xcworkspace`, select `Pokedex` and press ⌘U. The [example verification guide](Example/README.md#verification) shows how to run the same plan from the standalone package. Both Starter and Pokédex enable parallel testing.
+
+Use Xcode 27.3 and an iPhone 18 Pro simulator running iOS 27.3 to match the UI reference images. Run both test commands from the repository root for full coverage. To focus on UI tests, add `-only-testing:UITests` before `test` in the Starter command.
+
+```sh
+Scripts/dev lint
+xcodebuild -scheme iOS-App-Starter-Package -testPlan Starter -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3' test
+(cd Example/Modules && xcodebuild -scheme PokedexModules-Package -testPlan Pokedex -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3' test)
+xcodebuild -scheme iOS-App-Starter-Package -destination 'generic/platform=iOS' -configuration Release build
+```
+
+Xcode 27.3 can warn about a missing AppIntents framework when building test bundles. To skip metadata extraction for these packages, add `LM_SKIP_METADATA_EXTRACTION=YES` before `test` in the commands above. The Pokédex app target already sets this flag. Remove it before adding App Intents.
+
+Use `@Injected(\.httpRepository) private var repository: any HTTPRepository` to resolve a service once when its owner initializes. The wrapper supports nonthrowing dependencies and main-actor dependencies with a `Void` parameter. Explicit handles remain available for other signatures.
+
+`DIContainer.shared` follows FactoryKit’s task-local container. Add FactoryTesting only to test targets and use its Debug-only `@Suite(.container)` trait to isolate shared overrides. Register generated mocks before constructing consumers. A separate `DIContainer()` retains independent storage. See [tooling instructions](Scripts/README.md) for Release test flags, formatting and hooks.
+
+### UI snapshots
+
+Add `.product(name: "UITesting", package: "Starter")` to the consuming test target and exclude `__Snapshots__` from its sources. The product wraps Point-Free’s SnapshotTesting. Keep it out of app targets. Run the test command above with `-only-testing:UITests` to check the starter UI suites.
+
+```swift
+import UITesting
+
+// Inside a main-actor test
+assertAppearance(pill)
+assertAppearance(pill, usesAccessibilitySize: true)
+assertAppearance(screen, configuration: .screen, locale: Locale(identifier: "de"), named: "loaded")
+```
+
+Each assertion compares light and dark images. Components use a 320-point width and their ideal height. Screens use a 390 × 844 point viewport. Give different states in the same file distinct names. Each test file owns its references under the adjacent `__Snapshots__` directory. See [Pokédex Settings](Example/Modules/Tests/PokedexSettingsTests/PokemonSettingsScreenTests.swift) for a screen example.
+
+For an intentional visual change, review the image diff first. Move only the affected reference images aside and rerun the affected suite. SnapshotTesting records missing images and fails that first run. Inspect the new PNGs, then rerun the suite to verify the comparisons. Include the reviewed images with the change.
+
+`SearchField` and `FilterScrollView` use interaction and geometry assertions because offscreen snapshots cannot reliably capture their glass effects. For windowless interaction tests, retain a `UIHostingController`, call `mount(host)` for the initial layout, and call `render(host)` after changes. The helper uses SnapshotTesting to render a single frame. Test asynchronous image states separately because the offscreen window is temporary.
+
+### Linking
+
+The starter leaves linkage to SwiftPM. The example links Core into the app executable. If distributing dynamic frameworks, link all clients to one dynamic Core image. Embedding separate static copies of Core in multiple frameworks can duplicate shared state. Keep FactoryKit private to Core. Validate the final app’s link graph when changing packaging.
+
+## Release checks and security defaults
+
+Run `Scripts/verify` from a clean checkout on a macOS CI runner with Xcode and the configured simulator. It runs lint, generator integration tests, both package plans and an unsigned device archive. Generated apps use their own `Scripts/verify` with the local Starter checkout. The archive check verifies that the app manifest matches its source and that Core and UI include their required reasons. Review app-specific API usage, collection and tracking separately before signing and distributing.
+
+Keychain reads and deletion now require `try`. A missing item returns `nil` and deleting it succeeds. Other system failures throw `KeychainServiceError.status` with the original status. Writes use device-only protection while unlocked. Apps requiring background access can register `keychainAccessibility` as `.afterFirstUnlockThisDeviceOnly` before resolving the service. Changes apply on subsequent writes.
+
+FactoryKit 3.7.1 can report a Swift access race in CrossPlatformLock under concurrent resolution. Run `RUN_TSAN=1 Scripts/verify` to include the DI sanitizer suite. The default verification skips that optional diagnostic.
+
+Image disk caching is opt-in. See [image loader policy](Sources/UI/README.md) before enabling it. Existing image cache conformers must implement `removeAll()`. Regenerate mocks after migrating.

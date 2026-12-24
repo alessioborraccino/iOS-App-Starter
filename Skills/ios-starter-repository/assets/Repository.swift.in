@@ -1,0 +1,25 @@
+import Core
+import Networking
+
+struct __MODEL__: Decodable, Equatable, Sendable {
+__FIELDS__
+}
+
+/// @mocked
+protocol __MODEL__Repository: Sendable {
+    func fetch() async throws -> __RESULT__
+}
+
+struct Remote__MODEL__Repository: __MODEL__Repository {
+    let http: any HTTPRepository
+
+    func fetch() async throws -> __RESULT__ {
+        try await http.sendRequest(.get(host: "__HOST__", path: "__PATH__"))
+    }
+}
+
+extension DIContainer {
+    var __KEY__Repository: Dependency<any __MODEL__Repository> {
+        dependency { Remote__MODEL__Repository(http: self.httpRepository()) }
+    }
+}

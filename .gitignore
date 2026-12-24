@@ -1,0 +1,9 @@
+.build/
+/Example/build/
+**/.swiftpm/**/*
+!**/.swiftpm/**/
+!/.swiftpm/xcode/xcshareddata/xcschemes/iOS-App-Starter-Package.xcscheme
+!/Example/Modules/.swiftpm/xcode/xcshareddata/xcschemes/PokedexModules-Package.xcscheme
+!/Example/Modules/.swiftpm/xcode/xcshareddata/xcschemes/Pokedex.xcscheme
+xcuserdata/
+.DS_Store

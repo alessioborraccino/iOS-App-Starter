@@ -1,0 +1,85 @@
+// swift-tools-version: 6.4
+import PackageDescription
+
+let package = Package(
+    name: "__APP__Modules",
+    defaultLocalization: "en",
+    platforms: [.iOS(.v27)],
+    products: [
+        .library(name: .navigation)
+    ],
+    dependencies: [
+        .package(name: "Starter", path: __STARTER__)
+    ],
+    targets: [
+        .target(
+            name: .navigation,
+            dependencies: [
+                .core,
+                // Feature dependencies
+            ]
+        ),
+        // Feature targets
+    ],
+    swiftLanguageModes: [.v6]
+)
+
+struct Module: RawRepresentable, Hashable, Sendable {
+    let rawValue: String
+}
+
+extension Module {
+    static let navigation = Self(rawValue: "__APP__Navigation")
+    // Feature modules
+}
+
+extension Product {
+    static func library(name: Module) -> Product {
+        .library(
+            name: name.rawValue,
+            targets: [name.rawValue]
+        )
+    }
+}
+
+extension Target {
+    static func target(
+        name: Module,
+        dependencies: [Dependency] = [],
+        exclude: [String] = [],
+        resources: [Resource]? = nil
+    ) -> Target {
+        .target(
+            name: name.rawValue,
+            dependencies: dependencies,
+            exclude: exclude,
+            resources: resources
+        )
+    }
+
+    static func testTarget(
+        for module: Module,
+        dependencies: [Dependency] = [],
+        exclude: [String] = [],
+        resources: [Resource]? = nil
+    ) -> Target {
+        .testTarget(
+            name: "\(module.rawValue)Tests",
+            dependencies: [.module(module)] + dependencies,
+            exclude: exclude,
+            resources: resources
+        )
+    }
+}
+
+extension Target.Dependency {
+    static func module(_ module: Module) -> Self {
+        .target(name: module.rawValue)
+    }
+
+    // External dependencies
+
+    static let networking = Self.product(name: "Networking", package: "Starter")
+    static let core = Self.product(name: "Core", package: "Starter")
+    static let ui = Self.product(name: "UI", package: "Starter")
+}

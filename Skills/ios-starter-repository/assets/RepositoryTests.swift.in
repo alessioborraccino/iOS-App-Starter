@@ -1,0 +1,65 @@
+import Core
+import Foundation
+import Networking
+import Testing
+@testable import __MODULE__
+
+@Suite struct __MODEL__RepositoryTests {
+    private func repository(_ loader: URLDataLoaderMock) -> any __MODEL__Repository {
+
+        let container = DIContainer()
+        container.urlDataLoader.register { loader }
+        return container.__KEY__Repository()
+    }
+
+    @Test
+    func `given a valid response, when fetching twice, then both requests reach the loader and decode`() async throws {
+
+        let loader = URLDataLoaderMock()
+        loader.dataHandler = { request in
+            let url = try #require(request.url)
+            #expect(url.absoluteString == "https://__HOST____PATH__")
+            #expect(request.httpMethod == "GET")
+            let response = try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil))
+            let json = #"__JSON__"#
+            return (Data(json.utf8), response)
+        }
+        let subject = repository(loader)
+        let __EXPECTEDNAME__ = __EXPECTED__
+        for _ in 0..<2 {
+            let result = try await subject.fetch()
+            #expect(result == __EXPECTEDNAME__)
+        }
+        #expect(loader.dataCallCount == 2)
+    }
+
+    @Test
+    func `given malformed JSON, when fetching, then decoding fails without retrying`() async throws {
+
+        let loader = URLDataLoaderMock()
+        loader.dataHandler = { request in
+            let url = try #require(request.url)
+            let response = try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil))
+            return (Data("invalid".utf8), response)
+        }
+        let error = await #expect(throws: HTTPRepositoryError.self) {
+            try await repository(loader).fetch()
+        }
+        guard case .couldNotDecodeData = error else {
+            Issue.record("Expected a decoding failure")
+            return
+        }
+        #expect(loader.dataCallCount == 1)
+    }
+
+    @Test
+    func `given a cancelled request, when fetching, then cancellation propagates without retrying`() async {
+
+        let loader = URLDataLoaderMock()
+        loader.dataHandler = { _ in throw CancellationError() }
+        await #expect(throws: CancellationError.self) {
+            try await repository(loader).fetch()
+        }
+        #expect(loader.dataCallCount == 1)
+    }
+}

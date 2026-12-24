@@ -1,0 +1,53 @@
+# __APP__ development guide
+
+Work in this checkout and preserve unrelated edits. Do not create branches, commits, pull requests or tags, or push changes. Build and test changes before finishing.
+
+Open `__APP__.xcworkspace` and use the `__APP__` scheme. The app uses Swift 6 with strict concurrency and targets iOS 27. Run the commands below from the app root. The local Starter checkout supplies the libraries, generators and skills.
+
+```sh
+APP="$PWD"
+STARTER=$(cd __STARTER_DIR__ && pwd)
+```
+
+## Choose the relevant skill
+
+Prefer the linked project skills over globally installed skills. Read the linked SKILL.md before starting the corresponding work. These are local files in the Starter checkout. Use the existing generators for supported operations and preserve their insertion comments.
+
+- [App structure and modules](__SKILLS__/ios-app-starter/SKILL.md) for adding modules, scenes and navigation.
+- [Feature views](__SKILLS__/ios-starter-feature/SKILL.md) for SwiftUI screens, components, previews and UI states.
+- [Repositories](__SKILLS__/ios-starter-repository/SKILL.md) for stateless API access, requests and decoding.
+- [Services](__SKILLS__/ios-starter-service/SKILL.md) for actor isolation, shared loads, caching and invalidation.
+- [Testing](__SKILLS__/ios-starter-testing/SKILL.md) for unit tests, mocks, concurrency, snapshots and focused runs.
+- [Audit](__SKILLS__/ios-starter-audit/SKILL.md) for structural checks after generation and manual changes.
+
+If the app or Starter moves, update the relative paths in this guide, `Modules/Package.swift` and `Scripts/verify` together.
+
+## Architecture and UI
+
+- Keep the app target thin. Put routes in `__APP__Navigation` and feature code in `Modules/Sources`. Use the narrowest access level that works. Use package access for cross-target contracts.
+- Choose --style simple for a screen, medium for a screen and observable view model, or full for complex workflows. Use `@ObservationIgnored @Injected` in the medium view model or `@Injected` in the full interactor. For full scenes the screen owns its context in `@State`. The configurator assembles dependencies. The interactor owns actions and task cancellation. The presenter maps results into display values. The observable view model holds rendering state.
+- Name interactor methods after user or lifecycle events, such as `retryButtonTapped()` and `paginationFooterAppeared()`. Keep a distinct method for every event even when several forward to the same private operation. Views report events, interactors decide what to do, presenters update display state, and views render that state.
+- Register dependencies on Core's `DIContainer` in the owning module. Resolve services in interactors, medium view models or composition code. Add `@ObservationIgnored` to injected properties on observable models. Keep child views driven by values, bindings and actions. Reuse Starter Networking, Core and AppLogging before adding new infrastructure.
+- Reuse [Starter UI](__UI_DOC__) and app components. Use semantic colors, Typography, Spacing and CornerRadius. Support Dynamic Type, VoiceOver, light and dark appearances and adaptive layouts. Keep previews offline and account for loading, empty, failure and retry states where relevant.
+- Localize visible copy in the owning target's `Localizable.xcstrings`. Use the package resource bundle for module strings. Keep identifiers stable. Update AppIcon.icon, LaunchMark and LaunchBackground together when rebranding.
+- Follow `.swift-format` and nearby Swift code. Use four spaces, grouped imports, a 200-character line limit and at most one consecutive blank line. Format only touched handwritten files. Never edit generated mocks directly.
+
+## Tests and verification
+
+1. Give each protocol under test its own Swift Testing `@Suite` named `<ProtocolName>Tests`. Keep tests with the subject even when using other mocks.
+2. Use backticked lowercase `given …, when …, then …` sentences with spaces and commas. Leave one empty line after every test file function's opening brace, including helpers.
+3. Use generated mocks exclusively. Mark missing protocols with `/// @mocked`, regenerate and use handlers and call counts. Extend the Starter generator if necessary. Keep mocks in the owning module under `#if DEBUG || TESTING`. Keep tests free of conditional compilation.
+4. Isolate mutable state and fixtures per test. Keep parallel testing enabled. Declare test dependencies and fixtures only in `Modules/Package.swift`. Register each test target once in `Modules/__APP__.xctestplan`. Both shared schemes use this plan.
+
+After changing a mocked protocol, regenerate mocks. For a focused run, replace the example target with the affected test target.
+
+```sh
+swift run --package-path "$STARTER" GenerateMocks --package "$APP/Modules"
+"$STARTER/Skills/ios-starter-testing/scripts/test-target" "$APP" __APP__HomeTests
+```
+
+Run `Scripts/verify` before finishing. It runs the audit including test lint and mock freshness, the package plan, the default workspace Test action, a Release simulator build and a fresh unsigned device archive with privacy manifest checks. Update the app privacy manifest when adding required-reason APIs, tracking or data collection. Keep the default image cache disabled for private content. Set `DESTINATION` for another installed simulator. If adopting App Intents, remove the project's metadata skip setting and set `LM_SKIP_METADATA_EXTRACTION=NO`. For UI changes, check the affected screens and navigation in Simulator. Report any failed or skipped checks.
+
+For custom navigation, use `add-feature --no-route` and connect the new module to the appropriate route. Keep event handlers distinct.
+
+For a take-home export, follow the app skill. Development exports contain these skills, AGENTS.md and tools. Add `--minimal` only for a copy without them. Run `"$STARTER/Skills/ios-app-starter/scripts/starter" export "$APP" "$REVIEW"` with a new sibling destination and verify the exported copy using `"$REVIEW/Scripts/verify"`.

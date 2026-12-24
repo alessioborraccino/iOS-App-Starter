@@ -1,0 +1,485 @@
+{
+  "normal": {
+    "name": "normal",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Normal"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Normale"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Normal"
+      }
+    ]
+  },
+  "fighting": {
+    "name": "fighting",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Kampf"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Lotta"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Fighting"
+      }
+    ]
+  },
+  "flying": {
+    "name": "flying",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Flug"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Volante"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Flying"
+      }
+    ]
+  },
+  "poison": {
+    "name": "poison",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Gift"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Veleno"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Poison"
+      }
+    ]
+  },
+  "ground": {
+    "name": "ground",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Boden"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Terra"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Ground"
+      }
+    ]
+  },
+  "rock": {
+    "name": "rock",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Gestein"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Roccia"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Rock"
+      }
+    ]
+  },
+  "bug": {
+    "name": "bug",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Käfer"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Coleottero"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Bug"
+      }
+    ]
+  },
+  "ghost": {
+    "name": "ghost",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Geist"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Spettro"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Ghost"
+      }
+    ]
+  },
+  "steel": {
+    "name": "steel",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Stahl"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Acciaio"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Steel"
+      }
+    ]
+  },
+  "fire": {
+    "name": "fire",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Feuer"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Fuoco"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Fire"
+      }
+    ]
+  },
+  "water": {
+    "name": "water",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Wasser"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Acqua"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Water"
+      }
+    ]
+  },
+  "grass": {
+    "name": "grass",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Pflanze"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Erba"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Grass"
+      }
+    ]
+  },
+  "electric": {
+    "name": "electric",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Elektro"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Elettro"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Electric"
+      }
+    ]
+  },
+  "psychic": {
+    "name": "psychic",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Psycho"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Psico"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Psychic"
+      }
+    ]
+  },
+  "ice": {
+    "name": "ice",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Eis"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Ghiaccio"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Ice"
+      }
+    ]
+  },
+  "dragon": {
+    "name": "dragon",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Drache"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Drago"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Dragon"
+      }
+    ]
+  },
+  "dark": {
+    "name": "dark",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Unlicht"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Buio"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Dark"
+      }
+    ]
+  },
+  "fairy": {
+    "name": "fairy",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Fee"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Folletto"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Fairy"
+      }
+    ]
+  },
+  "stellar": {
+    "name": "stellar",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Stellar"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Astrale"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Stellar"
+      }
+    ]
+  },
+  "unknown": {
+    "name": "unknown",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "???"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "???"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "???"
+      }
+    ]
+  },
+  "shadow": {
+    "name": "shadow",
+    "names": [
+      {
+        "language": {
+          "name": "de"
+        },
+        "name": "Crypto"
+      },
+      {
+        "language": {
+          "name": "it"
+        },
+        "name": "Ombra"
+      },
+      {
+        "language": {
+          "name": "en"
+        },
+        "name": "Shadow"
+      }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "configurations": [
+    {
+      "id": "B0CF473A-31D7-48AD-9290-5368A6DE0853",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:",
+        "identifier": "CoreTests",
+        "name": "CoreTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:",
+        "identifier": "NetworkingTests",
+        "name": "NetworkingTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:",
+        "identifier": "AppLoggingTests",
+        "name": "AppLoggingTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:",
+        "identifier": "UITests",
+        "name": "UITests"
+      }
+    }
+  ],
+  "version": 1
+}

@@ -1,0 +1,5 @@
+#!/bin/bash
+set -euo pipefail
+unset SDKROOT
+root=$(cd -P "$(dirname "$0")/../../.." && pwd -P)
+exec swift run --quiet --package-path "$root" StarterCLI test-target "$@"

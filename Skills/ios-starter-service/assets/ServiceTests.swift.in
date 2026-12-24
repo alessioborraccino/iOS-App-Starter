@@ -1,0 +1,70 @@
+import Core
+import Testing
+
+@testable import __MODULE__
+
+@Suite struct __MODEL__ServiceTests {
+    @Test
+    func `given concurrent callers, when fetching and reading again, then one repository call supplies all values`() async throws {
+
+        let repository = __MODEL__RepositoryMock()
+        let __EXPECTEDNAME__ = __EXPECTED__
+        repository.fetchHandler = { __EXPECTEDNAME__ }
+        let container = DIContainer()
+        container.__KEY__Repository.register { repository }
+        let service = container.__KEY__Service()
+        #expect(service === container.__KEY__Service())
+        try await withThrowingTaskGroup(of: __RESULT__.self) { group in
+            for _ in 0..<8 {
+                group.addTask { try await service.fetch() }
+            }
+            for try await value in group {
+                #expect(value == __EXPECTEDNAME__)
+            }
+        }
+        let cached = try await service.fetch()
+        #expect(cached == __EXPECTEDNAME__)
+        #expect(repository.fetchCallCount == 1)
+    }
+
+    @Test
+    func `given a failed load, when retrying, then the service caches only the successful result`() async throws {
+
+        let repository = __MODEL__RepositoryMock()
+        repository.fetchHandler = { throw CancellationError() }
+        let service = Default__MODEL__Service(repository: repository)
+        await #expect(throws: CancellationError.self) { try await service.fetch() }
+        let __EXPECTEDNAME__ = __EXPECTED__
+        repository.fetchHandler = { __EXPECTEDNAME__ }
+        let value = try await service.fetch()
+        #expect(value == __EXPECTEDNAME__)
+        _ = try await service.fetch()
+        #expect(repository.fetchCallCount == 2)
+    }
+
+    @Test
+    func `given a cached value, when invalidating and fetching again, then the repository reloads`() async throws {
+
+        let repository = __MODEL__RepositoryMock()
+        repository.fetchHandler = { __EXPECTED__ }
+        let service = Default__MODEL__Service(repository: repository)
+        _ = try await service.fetch()
+        await service.invalidate()
+        _ = try await service.fetch()
+        #expect(repository.fetchCallCount == 2)
+    }
+
+    @Test
+    func `given a cancelled caller, when fetching, then no repository work starts`() async {
+
+        let repository = __MODEL__RepositoryMock()
+        repository.fetchHandler = { __EXPECTED__ }
+        let service = Default__MODEL__Service(repository: repository)
+        let caller = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await service.fetch()
+        }
+        await #expect(throws: CancellationError.self) { try await caller.value }
+        #expect(repository.fetchCallCount == 0)
+    }
+}

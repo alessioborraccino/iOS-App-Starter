@@ -1,0 +1,75 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd -P)
+usage() {
+    echo "Usage: Scripts/dev {format [files...] | lint [--package path] | templates | test [app|scene|audit|naming]}" >&2
+    exit 1
+}
+
+command=${1:-}
+[[ $# -gt 0 ]] || usage
+shift
+case "$command" in
+    format)
+        cd "$root"
+        if (( $# == 0 )); then
+            set -- Package.swift
+            while IFS= read -r -d '' file; do
+                set -- "$@" "$file"
+            done < <(find Sources Tests Scripts Tools -name '*.swift' ! -name '*.generated.swift' -type f -print0)
+        fi
+        xcrun swift format --configuration .swift-format --in-place "$@"
+        swift run --quiet LintTests --fix
+        swift run --quiet GenerateMocks
+        ;;
+    lint)
+        if [[ $# -eq 2 && $1 == --package ]]; then
+            package=$(cd "$2" && pwd)
+            set -- --package "$package"
+            test_paths=("$package/Tests")
+            naming_paths=("$package/Sources" "$package/Tests")
+        elif [[ $# -eq 0 ]]; then
+            test_paths=(Tests Example/Modules/Tests)
+            naming_paths=(Sources Tests Tools Templates Example/Modules/Sources Example/Modules/Tests Example/Pokedex)
+        else
+            echo "Usage: Scripts/dev lint [--package <path>]" >&2
+            exit 1
+        fi
+        cd "$root"
+
+        xcrun swift format lint --strict --configuration .swift-format --recursive "${test_paths[@]}"
+        swift run --quiet LintTests "${test_paths[@]}"
+        swift run --quiet LintTests --names "${naming_paths[@]}"
+        swift run --quiet GenerateMocks "$@" --check
+        ;;
+    templates)
+        [[ $# == 0 ]] || usage
+        base="$HOME/Library/Developer/Xcode/Templates/File Templates"
+        link="$base/iOS App Starter"
+        mkdir -p "$base"
+        if [[ -L "$link" && "$(readlink "$link")" == "$root/Templates" ]]; then
+            echo "Templates already installed at $link"
+        elif [[ -e "$link" || -L "$link" ]]; then
+            echo "Refusing to replace $link" >&2
+            exit 1
+        else
+            ln -s "$root/Templates" "$link"
+            echo "Installed templates at $link"
+        fi
+        ;;
+    test)
+        cd "$root"
+        [[ $# -le 1 ]] || usage
+        case "${1-all}" in
+            app|scene|naming) bash "Scripts/tests/$1.sh" ;;
+            audit) swift Scripts/tests/Audit.swift ;;
+            all)
+                for suite in naming audit scene app; do
+                    Scripts/dev test "$suite"
+                done
+                ;;
+            *) usage ;;
+        esac
+        ;;
+    *) usage ;;
+esac

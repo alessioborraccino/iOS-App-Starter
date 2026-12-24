@@ -1,0 +1,111 @@
+#if os(macOS)
+    import Foundation
+
+    extension String {
+        func inserting(_ text: String, before marker: String) throws -> String {
+            try require(components(separatedBy: marker).count == 2, "Expected one insertion point: \(marker)")
+            return replacingOccurrences(of: marker, with: text + "\n" + marker)
+        }
+        var lowerCamel: String { prefix(1).lowercased() + dropFirst() }
+    }
+
+    struct Feature {
+        let root: URL
+        let app: String
+        let name: String
+        let style: String
+        var module: String { app + name }
+        var source: String { "Sources/" + module }
+        var tests: String { "Tests/" + module + "Tests" }
+
+        func manifest(_ original: String) throws -> String {
+            var text = original
+            let marker = "    // Feature modules"
+            let usesTypedModules = text.contains(marker)
+            if usesTypedModules {
+                text = try text.inserting("    static let \(module.lowerCamel) = Self(rawValue: \"\(module)\")", before: marker)
+            }
+            let target = usesTypedModules ? "." + module.lowerCamel : "\"\(module)\""
+            let dependency = usesTypedModules ? ".module(\(target))" : target
+            let test = usesTypedModules ? ".testTarget(for: \(target))" : ".testTarget(name: \"\(module)Tests\", dependencies: [\(target)])"
+            return try text.inserting("                \(dependency),", before: "                // Feature dependencies")
+                .inserting(
+                    """
+                            .target(
+                                name: \(target),
+                                dependencies: [\(usesTypedModules ? ".core, .ui" : "core, ui")],
+                                resources: [.process("Localizable.xcstrings")]
+                            ),
+                            \(test),
+                    """,
+                    before: "        // Feature targets"
+                )
+        }
+
+        func generate(shouldSkipRoute: Bool = false) throws {
+            let package = root.child("Modules")
+            let navigation = "Sources/\(app)Navigation/RootView.swift"
+            let plan = app + ".xctestplan"
+            for path in [source, tests] { try require(!package.child(path).exists, "Target already exists: " + path) }
+            try root.temporary { stage in
+                try stage.child("Package.swift").write(manifest(package.child("Package.swift").read()))
+                var outputs = [source, tests, "Package.swift", plan]
+                if !shouldSkipRoute {
+                    var view = try package.child(navigation).read().inserting("import " + module, before: "// Feature imports")
+                    if name != "Home" {
+                        view = try view.inserting("                NavigationLink(\"\(name)\") { DIContainer.make\(name)() }", before: "                // Feature links")
+                    }
+                    try stage.child(navigation).write(view)
+                    outputs.append(navigation)
+                }
+                var config = try package.child(plan).json()
+                guard var entries = config["testTargets"] as? [Object] else { throw Failure("Invalid test plan.") }
+                entries.append(["parallelizable": true, "target": ["containerPath": "container:", "identifier": module + "Tests", "name": module + "Tests"]])
+                config["testTargets"] = entries
+                try stage.child(plan).writeJSON(config)
+                try scene(stage)
+                try publish(outputs.map { (stage.child($0), package.child($0)) }, app: root)
+            }
+        }
+
+        func scene(_ stage: URL) throws {
+            try stage.child(source).makeDirectory()
+            try stage.child(tests).makeDirectory()
+            try swiftTool("GenerateScene", [name, "--style", style, "--module", module, "--package", stage.path])
+            try stage.child(source + "/Container+\(module).swift")
+                .write(
+                    """
+                    import Core
+                    import SwiftUI
+
+                    extension DIContainer {
+                        @MainActor package static func make\(name)() -> some View {
+                            \(name)Screen()
+                        }
+                    }
+
+                    """
+                )
+            let title = name == "Home" ? "Hello, World!" : name
+            let entry: Object = ["extractionState": "manual", "localizations": ["en": ["stringUnit": ["state": "translated", "value": title]]]]
+            try stage.child(source + "/Localizable.xcstrings").writeJSON(["sourceLanguage": "en", "version": "1.0", "strings": [title: entry]])
+            let scene = stage.child(source + "/Scenes/" + name)
+            if style == "full" {
+                let interactor = scene.child(name + "Interactor.swift")
+                let test = stage.child(tests + "/" + name + "InteractorTests.swift")
+                for file in [interactor, test] {
+                    let text = try file.read()
+                    let literal = "\"\(name)\""
+                    try require(text.components(separatedBy: literal).count == 2, "Unexpected template: " + file.path)
+                    let replacement = file == interactor ? "String(localized: \"\(title)\", bundle: .module)" : "\"\(title)\""
+                    let header = file == interactor ? "import Foundation\n\n/// @mocked\n" : ""
+                    try file.write(header + text.replacingOccurrences(of: literal, with: replacement))
+                }
+            } else {
+                let screen = scene.child(name + "Screen.swift")
+                try screen.write(screen.read().replacingOccurrences(of: "Text(\"\(name)\")", with: "Text(\"\(title)\", bundle: .module)"))
+            }
+            try swiftTool("GenerateMocks", ["--package", stage.path])
+        }
+    }
+#endif

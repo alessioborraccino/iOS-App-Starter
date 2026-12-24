@@ -1,0 +1,31 @@
+import Core
+
+/// @mocked
+protocol __MODEL__Service: AnyObject, Sendable {
+    func fetch() async throws -> __RESULT__
+    func invalidate() async
+}
+
+actor Default__MODEL__Service: __MODEL__Service {
+    private let resource: SharedTask<__RESULT__>
+
+    init(repository: any __MODEL__Repository) {
+        resource = SharedTask { try await repository.fetch() }
+    }
+
+    func fetch() async throws -> __RESULT__ {
+        try await resource.value
+    }
+
+    func invalidate() async {
+        await resource.invalidate()
+    }
+}
+
+extension DIContainer {
+    var __KEY__Service: Dependency<any __MODEL__Service> {
+        dependency(scope: .cached) {
+            Default__MODEL__Service(repository: self.__KEY__Repository())
+        }
+    }
+}

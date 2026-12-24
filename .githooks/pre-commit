@@ -1,0 +1,123 @@
+#!/usr/bin/env swift
+import Foundation
+
+// Only format the index snapshot. Check every affected path before writing any changes.
+struct HookError: Error, CustomStringConvertible {
+    let description: String
+    init(_ message: String) { description = message }
+}
+
+let files = FileManager.default
+let root = URL(fileURLWithPath: files.currentDirectoryPath)
+let sources = ["Sources", "Example/Modules/Sources"]
+
+@discardableResult
+func run(_ command: [String], in directory: URL, capture: Bool = false) throws -> Data {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+    process.currentDirectoryURL = directory
+    process.arguments = command
+    let pipe = Pipe()
+    if capture { process.standardOutput = pipe }
+    try process.run()
+    let data = capture ? pipe.fileHandleForReading.readDataToEndOfFile() : Data()
+    process.waitUntilExit()
+    guard process.terminationStatus == 0 else { throw HookError("Failed: " + command.joined(separator: " ")) }
+    return data
+}
+
+func git(_ args: [String]) throws -> Data {
+    try run(["git", "--literal-pathspecs"] + args, in: root, capture: true)
+}
+
+func paths(_ args: [String]) throws -> [String] {
+    try git(args).split(separator: 0)
+        .map { bytes in
+            guard let path = String(bytes: bytes, encoding: .utf8) else { throw HookError("Expected UTF-8 filenames.") }
+            return path
+        }
+}
+
+func isLink(_ file: URL) -> Bool {
+    (try? files.destinationOfSymbolicLink(atPath: file.path)) != nil
+}
+
+func contents(_ file: URL) throws -> Data? {
+    guard !isLink(file) else { throw HookError("Refusing to edit a symbolic link: \(file.path)") }
+    return files.fileExists(atPath: file.path) ? try Data(contentsOf: file) : nil
+}
+
+// Include both new mocks and tracked mocks removed by the generator.
+func candidatePaths(_ staged: [String], snapshot: URL) throws -> Set<String> {
+    var candidates = Set(staged)
+    let tracked = try paths(["ls-files", "-z", "--"] + sources)
+    for source in sources {
+        let directory = snapshot.appendingPathComponent(source)
+        let prefix = source + "/"
+        candidates.formUnion(
+            tracked.filter {
+                $0.hasPrefix(prefix) && $0.hasSuffix("/Mocks.generated.swift") && $0.dropFirst(prefix.count).split(separator: "/").count == 2
+            }
+        )
+        guard files.fileExists(atPath: directory.path) else { continue }
+        for module in try files.contentsOfDirectory(atPath: directory.path) {
+            let path = prefix + module + "/Mocks.generated.swift"
+            if files.fileExists(atPath: snapshot.appendingPathComponent(path).path) { candidates.insert(path) }
+        }
+    }
+    return candidates
+}
+
+func checkedChanges(_ candidates: Set<String>, snapshot: URL) throws -> [(String, Data?)] {
+    var changes: [(String, Data?)] = []
+    for path in candidates.sorted() {
+        let output = try contents(snapshot.appendingPathComponent(path))
+        let entry = try git(["ls-files", "--stage", "--", path])
+        let original = entry.isEmpty ? nil : try git(["cat-file", "blob", ":" + path])
+        guard output != original else { continue }
+        let file = root.appendingPathComponent(path)
+        guard file.deletingLastPathComponent().resolvingSymlinksInPath().path == file.deletingLastPathComponent().standardizedFileURL.path,
+            try contents(file) == original
+        else {
+            throw HookError("\(path) needs formatting but has unstaged edits or a linked parent. Stage the intended changes.")
+        }
+        changes.append((path, output))
+    }
+    return changes
+}
+
+func checkIndex() throws {
+    let snapshot = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try files.createDirectory(at: snapshot, withIntermediateDirectories: true)
+    defer { try? files.removeItem(at: snapshot) }
+    _ = try git(["checkout-index", "--all", "--prefix=\(snapshot.path)/"])
+    let diff = ["diff", "--cached", "--name-only", "-z"]
+    let staged = try paths(diff + ["--diff-filter=ACMR"])
+        .filter {
+            $0.hasSuffix(".swift") && !$0.hasSuffix(".generated.swift") && !isLink(snapshot.appendingPathComponent($0))
+        }
+    if !staged.isEmpty {
+        try run(["Scripts/dev", "format"] + staged, in: snapshot)
+    } else if try !paths(diff + ["--diff-filter=D", "--"] + sources).isEmpty {
+        try run(["swift", "run", "--quiet", "GenerateMocks"], in: snapshot)
+    }
+    try run(["Scripts/dev", "lint"], in: snapshot)
+
+    let candidates = try candidatePaths(staged, snapshot: snapshot)
+    let changes = try checkedChanges(candidates, snapshot: snapshot)
+    for (path, data) in changes {
+        let file = root.appendingPathComponent(path)
+        if let data {
+            try files.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: file, options: .atomic)
+        } else {
+            try files.removeItem(at: file)
+        }
+    }
+    if !changes.isEmpty { _ = try git(["add", "--"] + changes.map(\.0)) }
+}
+
+do { try checkIndex() } catch {
+    FileHandle.standardError.write(Data("\(error)\n".utf8))
+    exit(1)
+}

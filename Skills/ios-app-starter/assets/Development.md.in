@@ -1,0 +1,6 @@
+<!-- starter-development -->
+## Extending the app
+
+Open this folder in Codex. [AGENTS.md](AGENTS.md) links to the bundled skills and development commands.
+The generators, templates and audit live in `Packages/Starter`. No global installation is needed.
+Run `Scripts/verify` to audit the app, check generated mocks, run tests and build Release.

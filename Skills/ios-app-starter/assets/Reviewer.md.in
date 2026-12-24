@@ -1,0 +1,11 @@
+## Reviewer setup
+
+Open `__APP__.xcworkspace` in Xcode 27.3 and run the `__APP__` scheme on an iOS 27 simulator.
+SwiftPM needs internet access on first resolution. No separate Starter checkout is required.
+
+Run `Scripts/verify` to test both schemes and build Release including an unsigned device archive.
+The default simulator is iPhone 18 Pro on iOS 27.3. Override it with `DESTINATION`.
+
+The app entry point lives in `__APP__/`. Review navigation and features in `Modules/Sources`
+and their tests in `Modules/Tests`. This project uses iOS App Starter.
+`Packages/Starter` contains the reusable libraries. Files named `Mocks.generated.swift` are generated.

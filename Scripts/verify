@@ -1,0 +1,20 @@
+#!/bin/bash
+# CI entry point for a clean Starter checkout on a Mac with the target simulator installed.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+unset SDKROOT
+destination="${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3}"
+export DESTINATION="$destination"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+Scripts/dev lint
+Scripts/dev test
+xcodebuild -scheme iOS-App-Starter-Package -testPlan Starter -destination "$destination" \
+    -derivedDataPath "$work/starter" test
+if [[ ${RUN_TSAN:-0} == 1 ]]; then
+    xcodebuild -scheme iOS-App-Starter-Package -testPlan Starter -destination "$destination" \
+        -derivedDataPath "$work/sanitizer" -enableThreadSanitizer YES -only-testing:CoreTests/DIContainerTests test
+fi
+(cd Example/Modules && xcodebuild -scheme PokedexModules-Package -testPlan Pokedex \
+    -destination "$destination" -derivedDataPath "$work/modules" test)
+(cd Example && ../Scripts/verify-release Pokedex UserDefaults=CA92.1)

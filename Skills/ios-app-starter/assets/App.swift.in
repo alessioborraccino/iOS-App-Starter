@@ -1,0 +1,10 @@
+import SwiftUI
+import __APP__Navigation
+
+@main struct __APP__App: App {
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+        }
+    }
+}

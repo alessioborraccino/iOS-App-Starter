@@ -1,0 +1,69 @@
+{
+  "configurations": [
+    {
+      "id": "9D91AC86-2B53-4424-B2C5-355F4EFA5310",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:",
+        "identifier": "PokedexNavigationTests",
+        "name": "PokedexNavigationTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:",
+        "identifier": "PokedexUITests",
+        "name": "PokedexUITests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:",
+        "identifier": "PokedexHomeTests",
+        "name": "PokedexHomeTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:",
+        "identifier": "PokedexSettingsTests",
+        "name": "PokedexSettingsTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:",
+        "identifier": "PokedexCoreTests",
+        "name": "PokedexCoreTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:",
+        "identifier": "PokedexDetailTests",
+        "name": "PokedexDetailTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:",
+        "identifier": "PokedexSearchTests",
+        "name": "PokedexSearchTests"
+      }
+    }
+  ],
+  "version": 1
+}
