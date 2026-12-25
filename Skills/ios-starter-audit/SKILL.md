@@ -24,6 +24,10 @@ Repository and service protocols require explicit Sendable conformance and a gen
 
 ## Review behavior after structural checks
 
+For [remote collections](../ios-starter-feature/remote-collection.md), trace the actual next cursor through failure and retry. Inspect lifecycle tasks for replayed actions, writes followed by failed reads, and tests reading the original context. Confirm that saved items remain reachable when the first request fails. Verify accessibility actions in the running app.
+
+For [selection and persistence](../ios-starter-feature/selection.md), compare the list, progress total, route, detail and storage keys. Flag duplicated catalogs, positional IDs, fallback branches showing another item's content and stale sample labels. Check that tests reach the actual selection handler. Report missing behavioral coverage even when every structural check passes.
+
 Trace a real route from navigation to the dependency and back to the rendered state. Check for sample IDs, placeholder actions and assertions that exercise only the scaffold. Review target dependencies for feature-to-feature coupling. Verify cache lifetimes, cancellation, stale responses, pagination retry and failed writes using the [testing checklist](../ios-starter-testing/SKILL.md#exercise-cross-feature-behavior) where applicable.
 
 Check localized strings in the owning bundle, VoiceOver controls, large text, light and dark appearance, compact and expanded navigation, and back behavior. Review required-reason APIs against the privacy manifest. Report which checks ran, evidence and remaining gaps. A clean structural audit does not prove these behaviors.

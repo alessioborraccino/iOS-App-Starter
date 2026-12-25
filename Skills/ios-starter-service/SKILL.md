@@ -34,6 +34,8 @@ For parameterized methods and multiple resources adapt [the service](assets/Serv
 
 ## Shared persistence and enrichment
 
+Follow the [remote collection workflow](../ios-starter-feature/remote-collection.md) for SwiftData transactions and independent read checks. Distinguish a failed commit from a failed reload after commit. Retry only the failed step. Keep a saved snapshot readable without remote enrichment. A SwiftData store with no remote repository can use a dedicated library protocol and a main-actor implementation.
+
 When several screens edit the same collection, give one shared store ownership of writes and observation. For SwiftData on the main context, keep the store on MainActor and pass value snapshots or stable IDs to consumers. Publish changed snapshots only after the transaction succeeds. Preserve the previous state on failure and let the caller present the error. Keep local data usable if optional remote metadata fails. See PokemonLibrary.swift beside PokemonService.swift in the example.
 
 For independent keyed lookups, use structured concurrency when useful. Preserve input order by ID, propagate cancellation, and distinguish optional enrichment from required results. Avoid fetching an entire catalog for a single page. Test duplicate keys, partial failure, eviction and independent callers when those behaviors apply.

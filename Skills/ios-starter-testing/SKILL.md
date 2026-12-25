@@ -18,6 +18,10 @@ When checking Starter and Pok√©dex together, finish Starter before starting Pok√
 
 ## Exercise cross-feature behavior
 
+Use the [remote collection test matrix](../ios-starter-feature/remote-collection.md) for paginated data and offline saves. Assert the exact requested cursor sequence, including retry. Test a new SwiftData context and an independent relaunch. Check both layout at an accessibility size and the runtime semantics of item actions. Report any VoiceOver checks that still need a human listener.
+
+For [list-to-detail flows](../ios-starter-feature/selection.md), test the source selection through the production navigation callback or routing model. Constructing the detail directly only covers the destination. In a typed manifest add `.testTarget(for: .navigation, dependencies: [...])` with the actual direct imports, create `Modules/Tests/<App>NavigationTests`, and add its parallel entry to the shared plan. Confirm the new suite runs. Exercise two different selections and verify distinct expected content. Resolve expected localized text in the correct bundle or assert semantic state independently of the simulator language.
+
 Select cases that match the product. Use the corresponding suites in Example/Modules/Tests when available.
 
 - Search: hold an older request, complete a newer query first, then release the older one. Check rows, loading and error state. Cover cancelled debounce, duplicate footer events and page retry without duplicate IDs.
