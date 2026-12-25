@@ -1,17 +1,17 @@
 ## Working tree
 
-Work directly in the current checkout. Preserve unrelated modifications. Do not create branches, pull requests, commits or release tags. Do not push. Build and test changes before finishing.
+Work in the current checkout. Preserve unrelated modifications. Branches and pull requests are allowed. Ask before committing, pushing or creating release tags unless the user has already authorized the action. Build and test changes before finishing.
 
 Run the relevant package test plan from the repository root. For shared changes or a full test run, run both plans sequentially. Run Starter first and wait for it to finish before starting Pokédex. Keep parallel testing enabled within each package.
 
 ```sh
-xcodebuild -scheme iOS-App-Starter-Package -testPlan Starter -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3' test
-(cd Example/Modules && xcodebuild -scheme PokedexModules-Package -testPlan Pokedex -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3' test)
+xcodebuild -scheme iOS-App-Starter-Package -testPlan Starter -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' test
+(cd Example/Modules && xcodebuild -scheme PokedexModules-Package -testPlan Pokedex -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' test)
 ```
 
 For focused runs, add `-only-testing:UITests` to the Starter command or `-only-testing:PokedexHomeTests` to the Pokédex command before `test`. Add new test targets to their package's plan.
 
-For app scheme changes, also verify the default Test action with `xcodebuild -workspace Example/Pokedex.xcworkspace -scheme Pokedex -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3' test`. The workspace exposes the SwiftPM test targets to the app scheme. Declare test dependencies and fixtures only in `Example/Modules/Package.swift`. Both Pokédex schemes live in the package so they resolve the same relative target paths. Add new test targets once in `Example/Modules/Pokedex.xctestplan`.
+For app scheme changes, also verify the default Test action with `xcodebuild -workspace Example/Pokedex.xcworkspace -scheme Pokedex -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' test`. The workspace exposes the SwiftPM test targets to the app scheme. Declare test dependencies and fixtures only in `Example/Modules/Package.swift`. Both Pokédex schemes live in the package so they resolve the same relative target paths. Add new test targets once in `Example/Modules/Pokedex.xctestplan`.
 
 ## Developer tools
 

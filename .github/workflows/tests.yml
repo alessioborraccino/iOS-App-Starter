@@ -1,0 +1,76 @@
+name: iOS tests
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+
+jobs:
+  starter:
+    name: Starter
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      SCHEME: iOS-App-Starter-Package
+      TEST_PLAN: Starter
+      PACKAGE_DIR: .
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - &swiftpm-cache
+        name: Cache SwiftPM dependencies
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/Library/Developer/Xcode/SourcePackages
+          key: swiftpm-${{ runner.os }}-${{ runner.arch }}-${{ env.DEVELOPER_DIR }}-${{ hashFiles('Package.resolved', 'Example/Modules/Package.resolved') }}
+      - run: bash .github/scripts/simulator.sh
+      - &run-tests
+        name: Run ${{ env.TEST_PLAN }} tests
+        id: tests
+        working-directory: ${{ env.PACKAGE_DIR }}
+        shell: bash
+        run: |
+          set -o pipefail
+          NSUnbufferedIO=YES xcodebuild \
+            -scheme "$SCHEME" -testPlan "$TEST_PLAN" \
+            -destination "$DESTINATION" \
+            -skipPackageUpdates \
+            -clonedSourcePackagesDirPath "$HOME/Library/Developer/Xcode/SourcePackages" \
+            -resultBundlePath "$RUNNER_TEMP/$TEST_PLAN.xcresult" \
+            test 2>&1 | tee "$RUNNER_TEMP/$TEST_PLAN.log" | \
+            xcbeautify --renderer github-actions --quiet --is-ci
+      - &upload-failure
+        name: Upload failed test logs and results
+        if: failure() && steps.tests.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ env.TEST_PLAN }}-diagnostics
+          path: |
+            ${{ runner.temp }}/${{ env.TEST_PLAN }}.log
+            ${{ runner.temp }}/${{ env.TEST_PLAN }}.xcresult
+          include-hidden-files: true
+
+  pokedex:
+    name: Pokedex
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      SCHEME: PokedexModules-Package
+      TEST_PLAN: Pokedex
+      PACKAGE_DIR: Example/Modules
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - *swiftpm-cache
+      - run: bash .github/scripts/simulator.sh
+      - *run-tests
+      - *upload-failure

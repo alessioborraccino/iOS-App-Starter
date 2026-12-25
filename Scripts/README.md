@@ -100,7 +100,7 @@ Registration handlers receive the optional subject, message type and escaping ob
 
 ## Release verification
 
-Run `Scripts/verify` on a macOS runner from a clean Starter checkout. The default destination is iPhone 18 Pro on iOS 27.3. Set `DESTINATION` to select another installed simulator. Tests run with parallel testing enabled. Each package plan, the optional DI sanitizer run (`RUN_TSAN=1`) and the device archive use separate temporary build directories.
+Run `Scripts/verify` on a macOS runner from a clean Starter checkout. The default destination is iPhone 18 Pro on iOS 27.2. Set `DESTINATION` to select another installed simulator. Tests run with parallel testing enabled. Each package plan, the optional DI sanitizer run (`RUN_TSAN=1`) and the device archive use separate temporary build directories.
 
 For the example alone, run the following command from the repository root.
 

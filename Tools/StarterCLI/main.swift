@@ -100,7 +100,7 @@
                 try require(enabledTargets.contains(paths[1]), "Choose an enabled test target: " + enabledTargets.joined(separator: ", "))
                 try Audit(root).finish(shouldPrintJSON: false)
                 let env = ProcessInfo.processInfo.environment
-                let destination = env["DESTINATION"] ?? "platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3"
+                let destination = env["DESTINATION"] ?? "platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2"
                 let app = file.deletingPathExtension().lastPathComponent
                 try run(
                     [

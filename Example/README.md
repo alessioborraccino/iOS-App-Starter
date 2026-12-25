@@ -4,7 +4,7 @@ Browse Pokémon, search by name or type, and save a personal collection. The app
 
 ## Reviewer setup
 
-Open [Pokedex.xcworkspace](Pokedex.xcworkspace) in Xcode 27.3. Select the **Pokedex** scheme and an iPhone 18 Pro simulator running iOS 27.3. Press **⌘R** to run or **⌘U** to test. Use the workspace so Xcode can see the seven Swift package test targets. SwiftPM needs internet access on first resolution. No API key or signing team is required on the simulator.
+Open [Pokedex.xcworkspace](Pokedex.xcworkspace) in Xcode 27.3. Select the **Pokedex** scheme and an iPhone 18 Pro simulator running iOS 27.2. Press **⌘R** to run or **⌘U** to test. Use the workspace so Xcode can see the seven Swift package test targets. SwiftPM needs internet access on first resolution. No API key or signing team is required on the simulator.
 
 ## Try it
 

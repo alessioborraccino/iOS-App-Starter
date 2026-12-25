@@ -83,7 +83,7 @@ Inject `@Injected(\.configureSummary) private var summaryConfigurator: any Summa
 
 ## Verify
 
-Run from Starter. Set DESTINATION to override the default iPhone 18 Pro simulator on iOS 27.3. Keep parallel tests enabled within each package. Run Starter first and wait for it to finish before starting Pokédex when both plans apply.
+Run from Starter. Set DESTINATION to override the default iPhone 18 Pro simulator on iOS 27.2. Keep parallel tests enabled within each package. Run Starter first and wait for it to finish before starting Pokédex when both plans apply.
 
 ```sh
 swift run StarterCLI generate mocks --package "$APP/Modules"
