@@ -38,6 +38,8 @@ For shared caching or data orchestration, follow the [service skill](../ios-star
 
 ## Verify offline
 
+For [paged resources](../ios-starter-feature/remote-collection.md), verify the exact page or cursor, page size and requested fields using URLComponents and generated loader handlers. Include a repeated ID across pages, a nullable field and an invalid echoed page. When following a server link, validate its origin before forwarding credentials. Preserve opaque tokens without double encoding. Use the contract's end marker even when the final page is full.
+
 From Starter run `swift run GenerateMocks --package "$APP/Modules"`. Follow Example/Modules/Tests/PokedexCoreTests/PokemonRepositoryTests.swift. Use a fresh DIContainer and URLDataLoaderMock with dataHandler to assert the actual request and return fixture data through Starter decoding. Verify two calls reach the loader twice, malformed responses fail, and cancellation propagates. Use HTTPRepositoryMock for isolated forwarding tests and the generated domain mock in consumer tests. Check call counts. Never handwrite mocks or use live network tests.
 
 Keep tests in a Swift Testing @Suite named after the protocol with a Tests suffix. Use backticked lowercase given/when/then sentences with spaces and commas and a blank line after each function opens. Run `Scripts/dev lint --package "$APP/Modules"` from Starter and `"$APP/Scripts/verify"` for generated apps. For older apps use the package test plan and workspace scheme described in ../ios-app-starter/SKILL.md.
