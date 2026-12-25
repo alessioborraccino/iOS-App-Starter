@@ -48,6 +48,12 @@ Expose view modifiers through `View` extensions. Apply `.observingTheme(theme)` 
 
 ## Plan a product feature
 
+For networked lists with saved items, follow the [remote collection workflow](../ios-starter-feature/remote-collection.md). Plan offline behavior and independent storage, transport and pagination failures before choosing scene state.
+
+For list-to-detail flows, read [the selection walkthrough](../ios-starter-feature/selection.md). Decide who owns the catalog and its stable identifiers before generating screens. Derive rows, counts and saved selections from that source. Include a navigation test target when routing owns behavior.
+
+Follow Starter naming checks from the first edit. Give types singular names such as `PackingRouter`. Use predicates for Boolean parameters and properties (`isPacked`, `hasLoaded`), plural names for collections (`packedIDs`) and preserve acronyms. Renaming Swift symbols must preserve stored keys and wire values.
+
 Trace one user action from the route through display state, data access and failure recovery before adding modules. The generator creates a starting screen. Replace sample actions, IDs and assertions together. Use the [feature skill](../ios-starter-feature/SKILL.md) for UI and the [testing skill](../ios-starter-testing/SKILL.md) for behavioral coverage.
 
 When multiple features share data, follow the dependency direction in Example/Modules/Package.swift. Put shared domain types, storage and registrations in an app-owned core target. Put reusable domain views in an app-owned UI target. Keep features independent by passing selection and navigation callbacks through configurators. Navigation imports and composes features. Avoid exposing concrete repositories or storage records across modules. Keep code used by only one feature local.

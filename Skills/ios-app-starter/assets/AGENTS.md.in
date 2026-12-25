@@ -24,6 +24,12 @@ If the app or Starter moves, update the relative paths in this guide, `Modules/P
 
 ## Architecture and UI
 
+For paginated or offline collections, follow the [remote collection workflow](__SKILLS__/ios-starter-feature/remote-collection.md). Verify page retry, reappearance, saved data after relaunch and item-specific accessibility actions where applicable.
+
+Give types singular names such as `PackingRouter`. Use predicate names for Boolean values and parameters, plural collection names and consistent acronyms, such as `hasLoaded`, `isPacked` and `selectedIDs`. Keep persisted keys stable when renaming code.
+
+For list-to-detail flows, follow [the selection walkthrough](__SKILLS__/ios-starter-feature/selection.md). Share a stable identity across rows, routes and saved state. Test selection through navigation as well as the destination.
+
 - Keep the app target thin. Put routes in `__APP__Navigation` and feature code in `Modules/Sources`. Use the narrowest access level that works. Use package access for cross-target contracts.
 - Choose --style simple for a screen, medium for a screen, observable view model and configurator, or full for complex workflows. Use `@ObservationIgnored @Injected` in the medium view model or `@Injected` in the full interactor. Standalone full screens own their context in `@State`. Use `--style detail` with `add-feature` or `GenerateScene` for a destination owned by navigation. Keep `create` on simple, medium or full. Replace the sample integer ID with the domain ID or pass a summary to the interactor and its stable ID to the view model. The configurator assembles dependencies. The interactor owns actions and task cancellation. The presenter maps results into display values. The observable view model holds rendering state.
 - Navigation owns detail contexts. Create one context per selection with `makeContext(for:)` and pass it to `makeScreen(_:)`. The detail screen holds a constant context and the interactor owns the selected input. Use a stable, nonisolated view model ID for equality and hashing.

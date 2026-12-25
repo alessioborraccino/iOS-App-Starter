@@ -59,6 +59,10 @@ For remote content implement loading, empty, success and retry where applicable.
 
 ## Search, lists and adaptive navigation
 
+Follow the [remote collection workflow](remote-collection.md) for networked lists, SwiftData saves and accessibility verification. Keep one-shot button events separate from repeatable lifecycle tasks.
+
+For a list that opens details, follow [the selection walkthrough](selection.md) before adapting the scaffold. It covers shared identity, callbacks, persistence, independent row controls and route tests.
+
 For paginated screens, distinguish initial load, refresh and loading more. Keep usable rows on refresh or page failure. Retry the failed operation with its original cursor. Ignore repeated footer appearances during a load, stop at the end and merge by stable identity. On criteria changes, reset pagination, cancel obsolete requests and check that each completion still belongs to the active criteria and request before updating state or clearing loading flags. Cancellation should not display a failure. Preserve loaded pages on return from detail.
 
 For side-by-side layouts, use Starter's AdaptiveSplitView with a separate optional selection per tab. Localize expand, collapse and close controls. Test selecting a second item, switching tabs, resizing to compact width and going back once. Keep selection callbacks in navigation. See PokedexNavigation/PokedexTabView.swift and PokedexSearch/Scenes/PokemonSearch in Example/Modules/Sources when available.
