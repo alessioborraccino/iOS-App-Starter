@@ -44,4 +44,4 @@ xcrun swift format lint --strict --configuration .swift-format "$scene"/*.swift 
 swift run --quiet LintTests "$tests"
 cd "$package"
 xcodebuild -scheme PokedexModules-Package -testPlan Pokedex \
-    -destination "${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3}" -only-testing:PokedexHomeTests test
+    -destination "${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2}" -only-testing:PokedexHomeTests test

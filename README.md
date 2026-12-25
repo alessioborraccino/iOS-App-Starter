@@ -214,12 +214,12 @@ Run `Scripts/dev lint` to check tests and generated mocks. Run `Scripts/dev test
 
 Open `Package.swift` in Xcode, select `iOS-App-Starter-Package` and press ⌘U to run the `Starter` plan. For Pokédex, open `Example/Pokedex.xcworkspace`, select `Pokedex` and press ⌘U. The [example verification guide](Example/README.md#verification) shows how to run the same plan from the standalone package. Run Starter before Pokédex and wait for each plan to finish. Both plans enable parallel testing internally.
 
-Use Xcode 27.3 and an iPhone 18 Pro simulator running iOS 27.3 to match the UI reference images. Run both test commands from the repository root for full coverage. To focus on UI tests, add `-only-testing:UITests` before `test` in the Starter command.
+Use Xcode 27.3 and an iPhone 18 Pro simulator running iOS 27.2 to match the UI reference images. Run both test commands from the repository root for full coverage. To focus on UI tests, add `-only-testing:UITests` before `test` in the Starter command.
 
 ```sh
 Scripts/dev lint
-xcodebuild -scheme iOS-App-Starter-Package -testPlan Starter -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3' test
-(cd Example/Modules && xcodebuild -scheme PokedexModules-Package -testPlan Pokedex -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3' test)
+xcodebuild -scheme iOS-App-Starter-Package -testPlan Starter -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' test
+(cd Example/Modules && xcodebuild -scheme PokedexModules-Package -testPlan Pokedex -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' test)
 xcodebuild -scheme iOS-App-Starter-Package -destination 'generic/platform=iOS' -configuration Release build
 ```
 

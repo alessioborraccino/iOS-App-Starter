@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 ../Skills/ios-starter-audit/scripts/audit .
 # A caller launched through xcrun may have exported the macOS SDK.
 unset SDKROOT
-destination="${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3}"
+destination="${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2}"
 settings=(-destination "$destination" "LM_SKIP_METADATA_EXTRACTION=${LM_SKIP_METADATA_EXTRACTION:-YES}")
 (cd Modules && xcodebuild -scheme PokedexModules-Package -testPlan Pokedex "${settings[@]}" test)
 xcodebuild -workspace Pokedex.xcworkspace -scheme Pokedex "${settings[@]}" test
