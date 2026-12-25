@@ -1,6 +1,6 @@
 ## Working tree
 
-Work directly in the current checkout. Preserve unrelated modifications. Do not create branches, pull requests, commits or release tags. Do not push. Build and test changes before finishing.
+Work in the current checkout. Preserve unrelated modifications. Branches and pull requests are allowed. Ask before committing, pushing or creating release tags unless the user has already authorized the action. Build and test changes before finishing.
 
 Run the relevant package test plan from the repository root. For shared changes or a full test run, run both plans sequentially. Run Starter first and wait for it to finish before starting Pokédex. Keep parallel testing enabled within each package.
 
