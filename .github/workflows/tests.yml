@@ -42,7 +42,6 @@ jobs:
           NSUnbufferedIO=YES xcodebuild \
             -scheme "$SCHEME" -testPlan "$TEST_PLAN" \
             -destination "$DESTINATION" \
-            -parallel-testing-enabled NO \
             -skipPackageUpdates \
             -clonedSourcePackagesDirPath "$HOME/Library/Developer/Xcode/SourcePackages" \
             -resultBundlePath "$RUNNER_TEMP/$TEST_PLAN.xcresult" \
