@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 unset SDKROOT
-destination="${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3}"
+destination="${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2}"
 export DESTINATION="$destination"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

@@ -21,8 +21,14 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - &swiftpm-cache
+        name: Cache SwiftPM dependencies
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/Library/Developer/Xcode/SourcePackages
+          key: swiftpm-${{ runner.os }}-${{ runner.arch }}-${{ env.DEVELOPER_DIR }}-${{ hashFiles('Package.resolved', 'Example/Modules/Package.resolved') }}
       - run: bash .github/scripts/simulator.sh
-      - run: xcodebuild -scheme iOS-App-Starter-Package -testPlan Starter -destination "$DESTINATION" test
+      - run: xcodebuild -scheme iOS-App-Starter-Package -testPlan Starter -destination "$DESTINATION" -skipPackageUpdates -clonedSourcePackagesDirPath "$HOME/Library/Developer/Xcode/SourcePackages" test
 
   pokedex:
     name: Pokedex
@@ -34,6 +40,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - *swiftpm-cache
       - run: bash .github/scripts/simulator.sh
       - working-directory: Example/Modules
-        run: xcodebuild -scheme PokedexModules-Package -testPlan Pokedex -destination "$DESTINATION" test
+        run: xcodebuild -scheme PokedexModules-Package -testPlan Pokedex -destination "$DESTINATION" -skipPackageUpdates -clonedSourcePackagesDirPath "$HOME/Library/Developer/Xcode/SourcePackages" test
