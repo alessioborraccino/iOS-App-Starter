@@ -26,7 +26,7 @@
             }
             counts["swiftFiles"] = owners.count
             let library = try starter.child("Sources/UI/Components").swiftFiles().map(\.path)
-            let facts = try Fact.inspect(Array(owners.keys) + library, in: root)
+            let facts = try inspectSources(Array(owners.keys) + library, in: root)
             var components: Set<String> = []
             var modules: [String: FactIndex] = [:]
             var declarations: [String: Set<String>] = [:]

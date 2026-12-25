@@ -1,5 +1,5 @@
 #!/bin/bash
 set -euo pipefail
-if [[ -f Tools/GenerateMocks/main.swift ]]; then
-    swift run --quiet GenerateMocks
+if [[ -f Tools/StarterCLI/main.swift ]]; then
+    swift run --quiet StarterCLI generate mocks
 fi

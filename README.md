@@ -10,7 +10,7 @@ Swift 6 libraries for iOS 27 and later. Validated with Xcode 27.3, Swift 6.4.4 a
 | UI | Semantic design tokens and themes | SwiftUI, UIKit |
 | UITesting | SwiftUI hosting and image assertions for test targets | UI, SnapshotTesting |
 
-The name AppLogging keeps Apple’s swift-log module available as `Logging`. The GenerateMocks and GenerateScene executables run on the development Mac.
+The name AppLogging keeps Apple’s swift-log module available as `Logging`. Run `swift run StarterCLI --help` on the development Mac to list commands. The first build compiles SwiftSyntax.
 
 See [UI documentation](Sources/UI/README.md) for branding and typography. The [Pokédex example](Example/README.md) demonstrates app-owned tab navigation, Clean Swift scenes, live search and SwiftData persistence.
 
@@ -39,15 +39,15 @@ New apps and development exports share one guide in `AGENTS.md`. Claude Code imp
 Use the [iOS App Starter skill](Skills/ios-app-starter/SKILL.md) directly from this checkout or run its generator with Swift 6.4.
 
 ```sh
-Skills/ios-app-starter/scripts/starter create Sample ../Sample --bundle-id com.example.Sample
-Skills/ios-app-starter/scripts/starter add-feature ../Sample About
+swift run StarterCLI create app Sample ../Sample --bundle-id com.example.Sample
+swift run StarterCLI generate feature ../Sample About
 ```
 
 New apps include an `AGENTS.md` with project-specific commands, links to the local Starter skills, architecture guidance, UI and formatting conventions, and test rules. Keep its relative links in sync when moving the Starter checkout.
 
 Open `../Sample/Sample.xcworkspace` and select the Sample scheme. Home displays “Hello, World!” and the optional About link opens a second scene. The generated Modules package uses a relative dependency on this checkout. Keep the checkout available. No signing team is configured.
 
-Run `swift run GenerateMocks --package ../Sample/Modules` and `Scripts/dev lint --package ../Sample/Modules` from Starter to work only on the app package. Run `Scripts/dev test app` for a disposable scaffold, collision checks, mock regeneration, simulator tests and a Release build.
+Run `swift run StarterCLI generate mocks --package ../Sample/Modules` and `Scripts/dev lint --package ../Sample/Modules` from Starter to work only on the app package. Run `Scripts/dev test app` for a disposable scaffold, collision checks, mock regeneration, simulator tests and a Release build.
 
 Generated apps include a three-layer `AppIcon.icon` for Icon Composer and a native launch screen configured in `Configuration/Launch.plist`. The generator combines the icon layers into a centered vector mark at creation time. When rebranding, update `LaunchMark` and the light and dark `LaunchBackground` colors in the app asset catalog alongside the icon.
 
@@ -56,8 +56,8 @@ Run `Scripts/verify` from the generated app to test both schemes and build Relea
 The [Starter audit](Skills/ios-starter-audit/SKILL.md) runs automatically when creating an app, adding a feature, repository or service, generating a scene in a Starter workspace, and running a newly generated app’s `Scripts/verify`. Failed generation rolls back the generator’s writes. Dry runs skip the audit. Run it directly after custom edits.
 
 ```sh
-Skills/ios-starter-audit/scripts/audit Example
-Skills/ios-starter-audit/scripts/audit ../Sample --json
+swift run StarterCLI audit Example
+swift run StarterCLI audit ../Sample --json
 Scripts/dev test audit
 ```
 
@@ -67,50 +67,57 @@ Four other companion skills reuse the same local checkout.
 
 - [Stateless API repositories](Skills/ios-starter-repository/SKILL.md) covers Starter Networking, Core DI and offline tests with generated mocks.
 - [Actor services](Skills/ios-starter-service/SKILL.md) generate a cached service, DI registration, mocks and offline tests over an existing repository.
-- [Testing](Skills/ios-starter-testing/SKILL.md) covers generated mocks, deterministic concurrency and snapshots. Run `Skills/ios-starter-testing/scripts/test-target ../Sample SampleHomeTests` for an audited, focused package run.
+- [Testing](Skills/ios-starter-testing/SKILL.md) covers generated mocks, deterministic concurrency and snapshots. Run `swift run StarterCLI test-target ../Sample SampleHomeTests` for an audited, focused package run.
 - [Feature views](Skills/ios-starter-feature/SKILL.md) covers simple, medium, full and detail scenes, navigation, shared UI components and design tokens.
 
 For a stateless JSON GET repository in an existing generated feature, supply the contract explicitly. The following example decodes a list. Remove `--dry-run` to apply the changes.
 
 ```sh
-Skills/ios-starter-repository/scripts/add-repository ../Sample Item --module SampleAbout \
+swift run StarterCLI generate repository ../Sample Item --module SampleAbout \
   --url https://api.example.com/items --list --field id:Int --field name:String --dry-run
 ```
 
 After generating ItemRepository, add a service to the same module. The generator reads the existing model and fetch result, including whether the response is a list.
 
 ```sh
-Skills/ios-starter-service/scripts/add-service ../Sample Item --module SampleAbout --dry-run
-Skills/ios-starter-service/scripts/add-service ../Sample Item --module SampleAbout
+swift run StarterCLI generate service ../Sample Item --module SampleAbout --dry-run
+swift run StarterCLI generate service ../Sample Item --module SampleAbout
 ```
 
 The interactor can resolve `@Injected(\.itemService) private var service: any ItemService`. Core's `SharedTask` shares a load and retains successful results until invalidated. Call `await service.invalidate()` before fetching fresh data. Existing waiters finish with their original request. A cancelled caller leaves the shared load running. For keyed resources, see Pokédex's bounded detail cache.
 
 ## Exporting a take-home submission
 
+Keep working in your original app. Export creates a separate copy in a new directory outside the app and refuses to overwrite an existing destination.
+
+| Mode | Command |
+| --- | --- |
+| Development (default) | `swift run StarterCLI export ../Sample ../Sample-Development` |
+| Submission | `swift run StarterCLI export ../Sample ../Sample-Submission --submission` |
+
+Development copies include StarterCLI, templates, skills, agent instructions and the audit under `Packages/Starter` or at the app root. Open the copy in Codex to continue development. For custom navigation, use `generate feature --no-route` and connect the new screen manually.
+
+Use `--submission` for the final handoff. It omits development tooling, agent instructions and unused optional Starter libraries. It removes Starter’s insertion comments, mock generation directives and development README section. Generated mocks, tests, app documentation, attribution and verification scripts stay in the copy. The older `--minimal` flag is an alias for `--submission`.
+
+Both copies include the workspace, app, configuration, Modules and local Starter libraries. SwiftPM needs internet access on first resolution. Review the copied files for credentials, preserve required disclosures and include custom resources outside the standard folders manually. Verify the copy before delivery.
+
 ```sh
-Skills/ios-app-starter/scripts/starter export ../Sample ../Sample-Submission
 ../Sample-Submission/Scripts/verify
-Skills/ios-app-starter/scripts/starter export ../Sample ../Sample-Minimal --minimal
 ```
-
-The default development export includes `AGENTS.md`, six project skill entries under `.agents/skills`, and the generators, templates and audit under `Packages/Starter`. Open the exported folder in Codex to continue development. For custom navigation, use `add-feature --no-route` and connect the new screen in the existing navigation. Use `--minimal` to omit the skills, tools and optional libraries the app does not use.
-
-Use a new sibling directory. The reviewer copy contains the workspace, app, configuration, Modules, reusable Starter libraries and standalone verification scripts. It does not need your Starter checkout. First-time SwiftPM resolution requires internet access. Review the copied files for credentials, update your README and include custom resources outside these folders manually. Continue development in the original app.
 
 ## Creating a SwiftUI scene
 
-Use `--style simple` for a screen, `--style medium` for a screen, observable view model and configurator, or `--style full` for a configurator, interactor protocol and implementation, presenter, view model and screen. The CLI supports the same flag for `create`, `add-feature` and `GenerateScene`. The default is full. Use `--style detail` with `add-feature` or `GenerateScene` for a destination owned by navigation. Keep `create` on simple, medium or full. Replace the sample integer ID with the domain ID or pass a summary to the interactor and its stable ID to the view model. Each style generates one relevant Swift Testing suite. Replace the sample behavior and tests together.
+Use `--style simple` for a screen, `--style medium` for a screen, observable view model and configurator, or `--style full` for a configurator, interactor protocol and implementation, presenter, view model and screen. The CLI supports the same flag for `create app`, `generate feature` and `generate scene`. The default is full. Use `--style detail` with `generate feature` or `generate scene` for a destination owned by navigation. Keep `create app` on simple, medium or full. Replace the sample integer ID with the domain ID or pass a summary to the interactor and its stable ID to the view model. Each style generates one relevant Swift Testing suite. Replace the sample behavior and tests together.
 
 Run these commands from the Starter checkout. The first previews a standalone scene, the second writes it, and the third previews a navigation-owned destination.
 
 ```sh
-swift run GenerateScene PokemonFavorites --module PokedexHome --package Example/Modules --dry-run --json
-swift run GenerateScene PokemonFavorites --module PokedexHome --package Example/Modules
-swift run GenerateScene FavoriteDetail --style detail --module PokedexHome --package Example/Modules --dry-run --json
+swift run StarterCLI generate scene PokemonFavorites --module PokedexHome --package Example/Modules --dry-run --json
+swift run StarterCLI generate scene PokemonFavorites --module PokedexHome --package Example/Modules
+swift run StarterCLI generate scene FavoriteDetail --style detail --module PokedexHome --package Example/Modules --dry-run --json
 ```
 
-For a new module in a generated workspace, run `Skills/ios-app-starter/scripts/starter add-feature "$APP" ItemDetails --style detail`. The sample button selects item 1. Connect the selection to your list and replace the sample ID. For an existing navigation root without the feature markers, use `--no-route` and wire the destination manually.
+For a new module in a generated workspace, run `swift run StarterCLI generate feature "$APP" ItemDetails --style detail`. The sample button selects item 1. Connect the selection to your list and replace the sample ID. For an existing navigation root without the feature markers, use `--no-route` and wire the destination manually.
 
 A standalone full screen owns `@State private var viewContext = FeatureConfigurator.context`. The configurator returns a fresh context for each screen. For a detail screen, navigation stores `FeatureScreen.Context?` as the selection. Call `makeContext(for:)` on selection and `makeScreen(_:)` with that existing context in the destination. The screen receives `let viewContext: Context`. Keep separate selections per tab and clear only the dismissed one. Use the navigation view model for coordinated routes. Avoid a second selection ID, route wrapper or rebuilding the context in `body`.
 
@@ -124,9 +131,9 @@ Use an UpperCamelCase scene name without a `Screen` suffix. The package path def
 
 - Production files go in `Sources/<Module>/Scenes/<Scene>/`.
 - Tests go in `Tests/<Module>Tests/`. Make sure the target is already in your test plan.
-- Each style registers an internal configurator through a package-scoped protocol. For example, inject `@Injected(\.configurePokemonFavorites) private var favorites: any PokemonFavoritesConfiguring` in navigation and call `favorites.makeScreen()`. The method returns `PokemonFavoritesScreen` directly. GenerateScene leaves manifests, test plans and routes unchanged.
+- Each style registers an internal configurator through a package-scoped protocol. For example, inject `@Injected(\.configurePokemonFavorites) private var favorites: any PokemonFavoritesConfiguring` in navigation and call `favorites.makeScreen()`. The method returns `PokemonFavoritesScreen` directly. The scene generator leaves manifests, test plans and routes unchanged.
 
-For automation, run `swift run --package-path <starter-checkout> GenerateScene <Scene> --module <Module> --package <absolute-package-path> --dry-run --json`. On success, stdout contains a JSON object with `dryRun` and an ordered `files` array of absolute paths. Omit `--dry-run` to apply the same checks and create files. Errors go to stderr with nonzero exit status. Existing destination files block the entire operation. Run the consuming package’s test plan after generation.
+For automation, run `swift run --package-path <starter-checkout> StarterCLI generate scene <Scene> --module <Module> --package <absolute-package-path> --dry-run --json`. On success, stdout contains a JSON object with `dryRun` and an ordered `files` array of absolute paths. Omit `--dry-run` to apply the same checks and create files. Errors go to stderr with nonzero exit status. Existing destination files block the entire operation. Run the consuming package’s test plan after generation.
 
 ### Xcode
 

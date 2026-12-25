@@ -18,7 +18,7 @@ struct Status {
 }
 struct StatusTests {}
 SWIFT
-swift run --quiet LintTests --names "$fixtures"
+swift run --quiet StarterCLI lint names "$fixtures"
 cat > "$fixtures/Invalid.swift" <<'SWIFT'
 struct Records {
     var wide = true
@@ -32,7 +32,7 @@ struct Records {
     func load(cached: Bool) {}
 }
 SWIFT
-if output=$(swift run --quiet LintTests --names "$fixtures"); then
+if output=$(swift run --quiet StarterCLI lint names "$fixtures" 2>&1); then
     echo "Expected naming diagnostics" >&2
     exit 1
 fi

@@ -50,17 +50,6 @@
         }
     }
 
-    struct Fact: Decodable {
-        let path: String
-        let line: Int
-        let kind: String
-        let value: String
-        static func inspect(_ paths: [String], in root: URL) throws -> [Fact] {
-            let json = try swiftTool("InspectStarter", [], in: root, input: JSONEncoder().encode(paths.sorted()))
-            return try JSONDecoder().decode([Fact].self, from: Data(json.utf8))
-        }
-    }
-
     struct Plan: Decodable {
         struct Entry: Decodable {
             struct Target: Decodable {

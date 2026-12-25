@@ -53,7 +53,7 @@
             let contract = model + "Repository"
             let path = source.child(contract + ".swift")
             try require(path.exists, "Generate \(contract).swift in \(module) first.")
-            let facts = try Fact.inspect(source.swiftFiles().map(\.path), in: root)
+            let facts = try inspectSources(source.swiftFiles().map(\.path), in: source)
             let types = Set(facts.filter { $0.kind == "type" }.map(\.value))
             try require(types.isDisjoint(with: [model + "Service", "Default" + model + "Service"]), "Service already exists.")
             try require(types.contains(contract + "Mock"), "Generate the repository mock first.")

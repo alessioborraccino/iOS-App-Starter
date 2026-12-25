@@ -36,11 +36,17 @@
     }
 
     let usage = """
-        starter create APP DESTINATION [--bundle-id ID] [--style simple|medium|full]
-        starter add-feature APP_PATH NAME [--style simple|medium|full|detail] [--no-route]
-        starter export APP_PATH OUTPUT [--minimal]
-        add-repository APP_PATH MODEL --module MODULE --url URL --field name:Type [--list] [--dry-run]
-        add-service APP_PATH MODEL --module MODULE [--dry-run]
+        Usage: swift run StarterCLI <command>
+        generate mocks [--package PATH] [--check]
+        generate scene NAME --module MODULE [--package PATH] [--style simple|medium|full|detail] [--dry-run] [--json]
+        lint [--package PATH]
+        lint tests [--fix] [DIRECTORY ...]
+        lint names [DIRECTORY ...]
+        create app APP DESTINATION [--bundle-id ID] [--style simple|medium|full]
+        generate feature APP_PATH NAME [--style simple|medium|full|detail] [--no-route]
+        export APP_PATH OUTPUT [--submission]
+        generate repository APP_PATH MODEL --module MODULE --url URL --field name:Type [--list] [--dry-run]
+        generate service APP_PATH MODEL --module MODULE [--dry-run]
         audit APP_PATH [--json]
         test-target APP_PATH TARGET
         """
@@ -51,7 +57,33 @@
             print(usage)
             return
         }
-        let command = args.values.removeFirst()
+        var command = args.values.removeFirst()
+        if command == "lint", args.values.isEmpty || args.values.first == "--package" {
+            let package = try args.option("--package").map { URL(fileURLWithPath: $0) }
+            _ = try args.positional(0)
+            return try lintPackage(package)
+        }
+        if command == "generate" || command == "lint" {
+            try require(!args.values.isEmpty, usage)
+            let subject = args.values.removeFirst()
+            switch (command, subject) {
+                case ("generate", "mocks"):
+                    let shouldCheck = args.hasFlag("--check")
+                    let package = try args.option("--package").map { URL(fileURLWithPath: $0) }
+                    _ = try args.positional(0)
+                    return try generateMocks(in: package, shouldCheck: shouldCheck, isVerbose: true)
+                case ("generate", "scene"):
+                    return try generateScene(args.values, isVerbose: true)
+                case ("generate", "feature"), ("generate", "repository"), ("generate", "service"):
+                    command = "add-" + subject
+                case ("lint", "tests"), ("lint", "names"):
+                    let shouldFix = subject == "tests" && args.hasFlag("--fix")
+                    return try lint(args.positional(args.values.count), checksNames: subject == "names", isFixing: shouldFix)
+                default: throw Failure(usage)
+            }
+        } else if command == "create", args.values.first == "app" {
+            args.values.removeFirst()
+        }
         switch command {
             case "add-repository", "add-service": try Domain.generate(command, args)
             case "create", "add-feature", "export": try workspace(command, args)

@@ -99,7 +99,7 @@ func checkIndex() throws {
     if !staged.isEmpty {
         try run(["Scripts/dev", "format"] + staged, in: snapshot)
     } else if try !paths(diff + ["--diff-filter=D", "--"] + sources).isEmpty {
-        try run(["swift", "run", "--quiet", "GenerateMocks"], in: snapshot)
+        try run(["swift", "run", "--quiet", "StarterCLI", "generate", "mocks"], in: snapshot)
     }
     try run(["Scripts/dev", "lint"], in: snapshot)
 

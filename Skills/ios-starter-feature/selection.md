@@ -50,7 +50,7 @@ The concrete detail configurator is internal to the feature. Resolve the package
 After changing domain types or imports, refresh generated mocks even if the interactor's events stayed the same. Set `STARTER` as shown in the generated guide and run these commands from the app root.
 
 ```sh
-swift run --package-path "$STARTER" GenerateMocks --package "$PWD/Modules"
+swift run --package-path "$STARTER" StarterCLI generate mocks --package "$PWD/Modules"
 Scripts/verify
 ```
 

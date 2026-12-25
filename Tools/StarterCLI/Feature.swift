@@ -86,7 +86,7 @@
         func scene(_ stage: URL, needsLabel: Bool) throws {
             try stage.child(source).makeDirectory()
             try stage.child(tests).makeDirectory()
-            try swiftTool("GenerateScene", [name, "--style", style, "--module", module, "--package", stage.path])
+            try generateScene([name, "--style", style, "--module", module, "--package", stage.path])
             let title = name == "Home" ? "Hello, World!" : name
             var strings: Object = [:]
             for key in style == "medium" ? [title, "Reset"] : [title] {
@@ -116,7 +116,7 @@
             if needsLabel {
                 try screen.write(screen.read() + "\nextension \(name)Screen {\n    package static var navigationLabel: Text { Text(\"\(title)\", bundle: .module) }\n}\n")
             }
-            try swiftTool("GenerateMocks", ["--package", stage.path])
+            try generateMocks(in: stage)
         }
     }
 #endif

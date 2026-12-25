@@ -14,24 +14,24 @@ HOME="$HOME_FOR_INSTALL" Scripts/dev templates
 templates="$HOME_FOR_INSTALL/Library/Developer/Xcode/Templates/File Templates/iOS App Starter"
 plutil -lint "$templates"/*/TemplateInfo.plist
 
-swift build --product GenerateScene
-tool="$(swift build --show-bin-path)/GenerateScene"
+swift build --product StarterCLI
+tool="$(swift build --show-bin-path)/StarterCLI"
 args=(PokemonFavorites --module PokedexHome --package "$package")
 scene="$package/Sources/PokedexHome/Scenes/PokemonFavorites"
 tests="$package/Tests/PokedexHomeTests"
-"$tool" "${args[@]}" --dry-run --json > "$work/plan.json"
+"$tool" generate scene "${args[@]}" --dry-run --json > "$work/plan.json"
 [[ $(plutil -extract files json -o - "$work/plan.json" | grep -o '.swift"' | wc -l) -eq 6 ]]
 [[ ! -e "$scene" ]]
-if "$tool" ../Invalid --module PokedexHome --package "$package"; then exit 1; fi
-if "$tool" Favorites --module Missing --package "$package"; then exit 1; fi
+if "$tool" generate scene ../Invalid --module PokedexHome --package "$package"; then exit 1; fi
+if "$tool" generate scene Favorites --module Missing --package "$package"; then exit 1; fi
 collision="$tests/PokemonFavoritesInteractorTests.swift"
 echo sentinel > "$collision"
-if "$tool" "${args[@]}"; then exit 1; fi
+if "$tool" generate scene "${args[@]}"; then exit 1; fi
 [[ ! -e "$scene" && $(cat "$collision") == sentinel ]]
 rm "$collision"
-"$tool" "${args[@]}"
-if "$tool" "${args[@]}"; then exit 1; fi
-"$tool" PokemonSelection --module PokedexHome --package "$package" --style detail
+"$tool" generate scene "${args[@]}"
+if "$tool" generate scene "${args[@]}"; then exit 1; fi
+"$tool" generate scene PokemonSelection --module PokedexHome --package "$package" --style detail
 for file in "$templates"/*/*.swift; do
     product=PokemonFavorites
     if [[ $file == */Detail\ Scene* ]]; then product=PokemonSelection; fi
@@ -41,7 +41,7 @@ for file in "$templates"/*/*.swift; do
     sed -e "s/___VARIABLE_productName___/$product/g" -e 's/___VARIABLE_moduleName___/PokedexHome/g' "$file" | diff - "$folder/$name"
 done
 xcrun swift format lint --strict --configuration .swift-format "$scene"/*.swift "$package/Sources/PokedexHome/Scenes/PokemonSelection"/*.swift "$tests"/Pokemon{Favorites,Selection}*.swift
-swift run --quiet LintTests "$tests"
+swift run --quiet StarterCLI lint tests "$tests"
 cd "$package"
 xcodebuild -scheme PokedexModules-Package -testPlan Pokedex \
     -destination "${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3}" -only-testing:PokedexHomeTests test

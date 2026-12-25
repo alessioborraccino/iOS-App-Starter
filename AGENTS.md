@@ -21,7 +21,7 @@ Run commands from the repository root. See [Scripts/README.md](Scripts/README.md
 
 1. Give each protocol under test its own Swift Testing `@Suite` named `<ProtocolName>Tests`. Keep that protocol’s tests together in the suite, even when they use mocks of other protocols.
 2. Name every test function with a backticked, lowercase `given …, when …, then …` sentence. Describe the starting condition, the action, and the expected result. Use spaces and commas in the function name itself.
-3. Always use generated mocks. Never hand-write a mock or stub. If a mock is missing, mark the protocol with `/// @mocked` and run `swift run GenerateMocks`. Extend the generator if needed. Configure behavior through generated handlers and verify interactions with call counts.
+3. Always use generated mocks. Never hand-write a mock or stub. If a mock is missing, mark the protocol with `/// @mocked` and run `swift run StarterCLI generate mocks`. Extend the generator if needed. Configure behavior through generated handlers and verify interactions with call counts.
 4. Leave one empty line after the opening brace of every function in test files, including helpers.
 5. Keep test targets free of conditional compilation. Guard mocks in their owning modules with `#if DEBUG || TESTING`.
 
