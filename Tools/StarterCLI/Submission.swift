@@ -52,7 +52,7 @@
                 return
             }
             try target.makeDirectory()
-            let excludedNames = [".git", ".build", "xcuserdata", "DerivedData", ".DS_Store", "AGENTS.md"]
+            let excludedNames = [".git", ".build", "xcuserdata", "DerivedData", ".DS_Store", "AGENTS.md", "CLAUDE.md"]
             for item in try source.children() {
                 let name = item.lastPathComponent
                 if excludedNames.contains(name) || name.hasPrefix(".env") || name.hasSuffix(".p12") || name.hasSuffix(".mobileprovision") { continue }
@@ -132,6 +132,7 @@
                         """
                     )
             }
+            try stage.child("CLAUDE.md").write("@AGENTS.md\n")
             try stage.child("AGENTS.md")
                 .write(
                     assets.child("AGENTS.md.in").read()

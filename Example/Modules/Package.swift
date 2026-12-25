@@ -54,7 +54,7 @@ let package = Package(
         // Feature targets
         .testTarget(
             for: .pokedexNavigation,
-            dependencies: [.factoryTesting, .pokedexCore, .core, .uiTesting]
+            dependencies: [.factoryTesting, .pokedexCore, .core, .ui, .uiTesting]
         ),
         .testTarget(
             for: .pokedexUI,

@@ -6,6 +6,17 @@ import PokedexCore
 
     init(viewModel: PokemonDetailViewModel) { self.viewModel = viewModel }
 
+    func presentSummary(_ pokemon: Pokemon.Summary) {
+        viewModel.title = { locale in pokemon.title(preferences: [locale.identifier]) }
+    }
+
+    func presentObservationFailure() { viewModel.observationFailed = true }
+
+    func presentBookmarks(_ isSaved: Bool) {
+        viewModel.observationFailed = false
+        viewModel.isSaved = isSaved
+    }
+
     func presentSaveFailure() { viewModel.saveFailed = true }
     func presentLoading() { viewModel.loadFailed = false }
     func presentFailure() { viewModel.loadFailed = true }

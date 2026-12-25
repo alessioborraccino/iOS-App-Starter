@@ -1,9 +1,9 @@
 import SwiftUI
 
-struct ___VARIABLE_productName___Screen: View {
+package struct ___VARIABLE_productName___Screen: View {
     @State private var model = ___VARIABLE_productName___ViewModel()
 
-    var body: some View {
+    package var body: some View {
         VStack {
             Text("___VARIABLE_productName___")
             Stepper(value: $model.quantity, in: 1...10) {

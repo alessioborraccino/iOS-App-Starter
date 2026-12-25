@@ -31,13 +31,16 @@ if "$tool" "${args[@]}"; then exit 1; fi
 rm "$collision"
 "$tool" "${args[@]}"
 if "$tool" "${args[@]}"; then exit 1; fi
+"$tool" PokemonSelection --module PokedexHome --package "$package" --style detail
 for file in "$templates"/*/*.swift; do
-    name=$(basename "$file" | sed 's/___FILEBASENAME___/PokemonFavorites/')
-    folder="$scene"
+    product=PokemonFavorites
+    if [[ $file == */Detail\ Scene* ]]; then product=PokemonSelection; fi
+    name=$(basename "$file" | sed "s/___FILEBASENAME___/$product/")
+    folder="$package/Sources/PokedexHome/Scenes/$product"
     if [[ $name == *Tests.swift ]]; then folder="$tests"; fi
-    sed -e 's/___VARIABLE_productName___/PokemonFavorites/g' -e 's/___VARIABLE_moduleName___/PokedexHome/g' "$file" | diff - "$folder/$name"
+    sed -e "s/___VARIABLE_productName___/$product/g" -e 's/___VARIABLE_moduleName___/PokedexHome/g' "$file" | diff - "$folder/$name"
 done
-xcrun swift format lint --strict --configuration .swift-format "$scene"/*.swift "$tests"/PokemonFavorites*.swift
+xcrun swift format lint --strict --configuration .swift-format "$scene"/*.swift "$package/Sources/PokedexHome/Scenes/PokemonSelection"/*.swift "$tests"/Pokemon{Favorites,Selection}*.swift
 swift run --quiet LintTests "$tests"
 cd "$package"
 xcodebuild -scheme PokedexModules-Package -testPlan Pokedex \

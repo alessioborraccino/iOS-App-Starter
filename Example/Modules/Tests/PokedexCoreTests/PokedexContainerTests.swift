@@ -38,10 +38,10 @@ import Testing
         let container = DIContainer()
         #expect(!container.pokemonStoreConfiguration().isStoredInMemoryOnly)
         container.pokemonStoreConfiguration.register { ModelConfiguration(isStoredInMemoryOnly: true) }
-        let first = try container.pokemonDatabase().get()
+        let first = try container.pokemonDatabase()
         first.mainContext.insert(PokemonBookmark(id: .init(rawValue: 1), slug: "bulbasaur"))
         try first.mainContext.save()
-        let second = try container.pokemonDatabase().get()
+        let second = try container.pokemonDatabase()
         #expect(first === second)
         #expect(try second.mainContext.fetchCount(FetchDescriptor<PokemonBookmark>()) == 1)
     }

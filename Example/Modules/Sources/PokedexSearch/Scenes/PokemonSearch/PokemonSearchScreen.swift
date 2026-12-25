@@ -1,63 +1,52 @@
 import PokedexCore
 import PokedexUI
-import SwiftData
 import SwiftUI
 import UI
 
-struct PokemonSearchScreen: View {
+package struct PokemonSearchScreen: View {
     typealias Context = ViewContext<PokemonSearchViewModel, any PokemonSearchInteracting>
-    @Query private var bookmarks: [PokemonBookmark]
     @State private var viewContext = PokemonSearchConfigurator.context
     let pokemonSelected: (Pokemon.Summary) -> Void
 
-    var body: some View {
+    package var body: some View {
         let interactor = viewContext.interactor
         let criteria = viewContext.viewModel.criteria
-        ContentView(
-            viewModel: viewContext.viewModel,
-            savedIDs: Set(bookmarks.map(\.identifier)),
-            pokemonSelected: pokemonSelected,
-            bookmarkButtonTapped: interactor.bookmarkButtonTapped,
-            retryButtonTapped: interactor.retryButtonTapped,
-            refreshRetryButtonTapped: interactor.refreshRetryButtonTapped,
-            paginationRetryButtonTapped: interactor.paginationRetryButtonTapped,
-            paginationFooterAppeared: interactor.paginationFooterAppeared
-        )
-        .task(id: criteria) {
-            await interactor.searchCriteriaChanged(criteria)
-        }
-        .task { await interactor.typeFiltersRequested() }
-        .refreshable {
-            await interactor.pulledToRefresh()
-        }
-        .onDisappear {
-            interactor.viewDisappeared()
-        }
+        ContentView(context: viewContext, pokemonSelected: pokemonSelected)
+            .task(id: viewContext.viewModel.observationAttempt) { await interactor.observeBookmarks() }
+            .task(id: criteria) {
+                await interactor.searchCriteriaChanged(criteria)
+            }
+            .task { await interactor.typeFiltersRequested() }
+            .refreshable {
+                await interactor.pulledToRefresh()
+            }
+            .onDisappear {
+                interactor.viewDisappeared()
+            }
     }
 }
 
 extension PokemonSearchScreen {
     fileprivate struct ContentView: View {
         @Environment(\.locale) private var locale
-        @Bindable var viewModel: PokemonSearchViewModel
-        let savedIDs: Set<Pokemon.Identifier>
+        let context: Context
         let pokemonSelected: (Pokemon.Summary) -> Void
-        let bookmarkButtonTapped: (Pokemon.Summary) -> Void
-        let retryButtonTapped: @MainActor () async -> Void
-        let refreshRetryButtonTapped: @MainActor () async -> Void
-        let paginationRetryButtonTapped: @MainActor () async -> Void
-        let paginationFooterAppeared: @MainActor () async -> Void
 
         var body: some View {
+            @Bindable var viewModel = context.viewModel
+            let interactor = context.interactor
             let filterBar = FilterBar(filters: filters, selectedIDs: Set(viewModel.criteria.types.map(\.slug)))
             FilterScrollView(filterBar: filterBar, query: viewModel.criteria.query) {
                 VStack(spacing: 12) {
+                    if viewModel.observationFailed {
+                        LoadFailureView { viewModel.observationAttempt += 1 }
+                    }
                     if viewModel.status == .refreshFailed {
-                        AsyncButton(.retryRefresh, action: refreshRetryButtonTapped)
+                        AsyncButton(.retryRefresh, action: interactor.refreshRetryButtonTapped)
                     }
                     switch viewModel.status {
                         case .failed:
-                            LoadFailureView(retry: retryButtonTapped)
+                            LoadFailureView(retry: interactor.retryButtonTapped)
                         case .empty:
                             ContentUnavailableView(
                                 .noMatches,
@@ -70,11 +59,8 @@ extension PokemonSearchScreen {
                                 types: viewModel.types,
                                 status: viewModel.status,
                                 hasNext: viewModel.hasNext,
-                                savedIDs: savedIDs,
-                                pokemonSelected: pokemonSelected,
-                                bookmarkButtonTapped: bookmarkButtonTapped,
-                                paginationRetryButtonTapped: paginationRetryButtonTapped,
-                                paginationFooterAppeared: paginationFooterAppeared
+                                interactor: interactor,
+                                pokemonSelected: pokemonSelected
                             )
                     }
                 }
@@ -93,6 +79,7 @@ extension PokemonSearchScreen {
         }
 
         private var filters: [FilterOption] {
+            let viewModel = context.viewModel
             let criteria = viewModel.criteria
             let filterViewModel = PokemonTypeFilterViewModel(types: viewModel.types, locale: locale)
             var filters: [FilterOption] = []
@@ -109,25 +96,20 @@ extension PokemonSearchScreen {
 
 #if DEBUG
     @MainActor private func searchPreview(_ status: PokemonSearchViewModel.Status) -> some View {
-        let viewModel = PokemonSearchViewModel()
+        let context = PokemonSearchConfigurator.context
+        let viewModel = context.viewModel
         viewModel.status = status
         if status == .ready {
             viewModel.cards = [
-                .init(pokemon: .init(id: .init(rawValue: 1), slug: "bulbasaur")),
+                .init(pokemon: .init(id: .init(rawValue: 1), slug: "bulbasaur"), isSaved: true),
                 .init(pokemon: .init(id: .init(rawValue: 2), slug: "ivysaur")),
             ]
             viewModel.hasNext = true
         }
         return NavigationStack {
             PokemonSearchScreen.ContentView(
-                viewModel: viewModel,
-                savedIDs: [.init(rawValue: 1)],
-                pokemonSelected: { _ in },
-                bookmarkButtonTapped: { _ in },
-                retryButtonTapped: {},
-                refreshRetryButtonTapped: {},
-                paginationRetryButtonTapped: {},
-                paginationFooterAppeared: {}
+                context: context,
+                pokemonSelected: { _ in }
             )
         }
     }

@@ -11,6 +11,8 @@ Use the supplied API spec, sample payloads or existing client to determine the m
 
 Use the existing domain target, or the feature target for a private API. Add direct Core and Networking product dependencies from Starter to that target. Add Networking to its tests when importing mocks. Keep dependencies in Modules/Package.swift. Prefer internal access, using package access for cross-target contracts, model properties and DI registrations.
 
+Keep repository construction free of requests. Pass the selected input to the detail interactor at context creation. Start requests from a lifecycle or user event and handle failures before presenting results. For a throwing constructor, retain the dependency handle and resolve it with `try` where errors can be handled.
+
 ## Generate a repository
 
 For a fixed HTTPS GET endpoint returning one flat object or an array of flat objects, use the generator from Starter. Use the actual model name, module, URL and schema. The command below illustrates an array.
@@ -26,7 +28,8 @@ The script supports typed and legacy generated features with a companion test ta
 
 For nested responses, existing models, variable paths, query parameters, authenticated requests, writes or customized manifests, adapt [the repository template](assets/Repository.swift.in) and [the test template](assets/RepositoryTests.swift.in) directly. Do not silently drop unsupported contract details. Reuse an existing model or repository when it represents the same resource. Validate against representative sanitized payloads where available. Synthetic fixtures check the declared shape only.
 
-- Store immutable collaborators only. Pass pagination and filters per call. Keep caching, persistence, task ownership, retries across operations and observable state outside the repository.
+- Declare the repository protocol Sendable and mark it with `/// @mocked`. Keep the remote implementation internal and inject its HTTPRepository through the initializer. Store immutable collaborators only. Pass pagination and filters per call. Keep caching, persistence, task ownership, retries across operations and observable state outside the repository.
+- For paginated APIs, preserve server pagination metadata and stable IDs during mapping. Test the first page, a nonzero offset or cursor, the terminal page and a malformed item. Verify escaping of user input and repeated query keys against the actual URL. Keep localized display names separate from API identifiers.
 - Inspect Sources/Networking/HTTPModels and HTTPRepository for current builders. Pass decoded values to ordinary paths and queries. Use explicit percent-encoded variants only for already encoded input or repeated keys. Use existing body encoders and request adapters.
 - Decode directly when wire and domain models match. Otherwise keep DTOs private and map explicitly. Use the void overload for empty responses and sendDataRequest for raw bytes or headers. Preserve cancellation and errors. Enable retriers only when the operation can safely repeat.
 - Resolve through the owning module's DI registration. Reuse an existing service for shared policy. A simple interactor can consume the repository directly.

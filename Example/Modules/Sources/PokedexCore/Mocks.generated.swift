@@ -3,6 +3,8 @@
 import Core
 import Foundation
 import Networking
+import Observation
+import SwiftData
 import Synchronization
 
 private final class MockCall<Handler: Sendable>: Sendable {
@@ -23,6 +25,69 @@ private final class MockCall<Handler: Sendable>: Sendable {
             $0.count += 1
             return $0.handler
         }
+    }
+}
+
+@MainActor package final class PokemonLibraryMock: PokemonLibrary, Sendable {
+    package init() {}
+
+    private let _bookmarks = MockCall<@MainActor @Sendable () throws -> Observations<[Bookmark], Never>>()
+    package var bookmarksCallCount: Int { _bookmarks.count }
+    package var bookmarksHandler: (@MainActor @Sendable () throws -> Observations<[Bookmark], Never>)? {
+        get { _bookmarks.handler }
+        set { _bookmarks.handler = newValue }
+    }
+    package func bookmarks() throws -> Observations<[Bookmark], Never> {
+        guard let _stub = self._bookmarks.record() else {
+            preconditionFailure("Set bookmarksHandler before calling this mock")
+        }
+        return try _stub()
+    }
+
+    private let _savedIDs = MockCall<@MainActor @Sendable () throws -> Observations<Set<Pokemon.Identifier>, Never>>()
+    package var savedIDsCallCount: Int { _savedIDs.count }
+    package var savedIDsHandler: (@MainActor @Sendable () throws -> Observations<Set<Pokemon.Identifier>, Never>)? {
+        get { _savedIDs.handler }
+        set { _savedIDs.handler = newValue }
+    }
+    package func savedIDs() throws -> Observations<Set<Pokemon.Identifier>, Never> {
+        guard let _stub = self._savedIDs.record() else {
+            preconditionFailure("Set savedIDsHandler before calling this mock")
+        }
+        return try _stub()
+    }
+
+    private let _isSaved = MockCall<@MainActor @Sendable (Pokemon.Identifier) throws -> Observations<Bool, Never>>()
+    package var isSavedCallCount: Int { _isSaved.count }
+    package var isSavedHandler: (@MainActor @Sendable (Pokemon.Identifier) throws -> Observations<Bool, Never>)? {
+        get { _isSaved.handler }
+        set { _isSaved.handler = newValue }
+    }
+    package func isSaved(_ id: Pokemon.Identifier) throws -> Observations<Bool, Never> {
+        guard let _stub = self._isSaved.record() else {
+            preconditionFailure("Set isSavedHandler before calling this mock")
+        }
+        return try _stub(id)
+    }
+
+    private let _update = MockCall<@MainActor @Sendable ([Pokemon.Identifier: Pokemon.Summary]) throws -> Void>()
+    package var updateCallCount: Int { _update.count }
+    package var updateHandler: (@MainActor @Sendable ([Pokemon.Identifier: Pokemon.Summary]) throws -> Void)? {
+        get { _update.handler }
+        set { _update.handler = newValue }
+    }
+    package func update(_ summariesByID: [Pokemon.Identifier: Pokemon.Summary]) throws {
+        try self._update.record()?(summariesByID)
+    }
+
+    private let _toggle = MockCall<@MainActor @Sendable (Pokemon.Summary) throws -> Void>()
+    package var toggleCallCount: Int { _toggle.count }
+    package var toggleHandler: (@MainActor @Sendable (Pokemon.Summary) throws -> Void)? {
+        get { _toggle.handler }
+        set { _toggle.handler = newValue }
+    }
+    package func toggle(_ pokemon: Pokemon.Summary) throws {
+        try self._toggle.record()?(pokemon)
     }
 }
 

@@ -14,6 +14,6 @@ import UITesting
         let defaults = try #require(UserDefaults(suiteName: domain))
         defer { defaults.removePersistentDomain(forName: domain) }
         DIContainer.shared.settingsDefaults.register { defaults }
-        assertAppearance(DIContainer.pokemonSettings, configuration: .screen)
+        assertAppearance(DIContainer.shared.pokedexSettingsConfigurator().makeScreen(), configuration: .screen)
     }
 }

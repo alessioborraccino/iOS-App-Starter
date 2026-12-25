@@ -30,7 +30,19 @@ check_features() {
     "$generator" add-feature "$app" About --style medium
     "$generator" add-feature "$app" Detail --style full
     grep -Fq '.library(name: .navigation)' "$manifest"
-    for feature in Home About Detail; do
+    "$generator" add-feature "$app" ItemDetails --style detail
+    navigation="$package/Sources/SampleNavigation/RootView.swift"
+    grep -Fq '@State private var itemDetailsSelection: ItemDetailsScreen.Context?' "$navigation"
+    grep -Fq '.navigationDestination(item: $itemDetailsSelection)' "$navigation"
+    grep -Fq 'itemDetailsSelection = itemDetailsConfigurator.makeContext(for: 1)' "$navigation"
+    grep -Fq 'homeConfigurator.makeScreen()' "$navigation"
+    grep -Fq 'Text("Reset", bundle: .module)' "$package/Sources/SampleAbout/Scenes/About/AboutScreen.swift"
+    grep -Fq '"Reset"' "$package/Sources/SampleAbout/Localizable.xcstrings"
+    for feature in About Detail ItemDetails; do
+        grep -Fq "${feature}Screen.navigationLabel" "$navigation"
+        grep -Fq "navigationLabel: Text { Text(\"$feature\", bundle: .module)" "$package/Sources/Sample$feature/Scenes/$feature/${feature}Screen.swift"
+    done
+    for feature in Home About Detail ItemDetails; do
         grep -Fq "static let sample$feature = Self(rawValue: \"Sample$feature\")" "$manifest"
         grep -Fq ".module(.sample$feature)" "$manifest"
         grep -Fq ".testTarget(for: .sample$feature)" "$manifest"
@@ -106,11 +118,11 @@ verify_exports() {
     mv "$submission" "$work/Moved"
     local_generator="$work/Moved/Packages/Starter/Skills/ios-app-starter/scripts/starter"
     "$local_generator" add-feature "$work/Moved" Favorites --style medium
-    grep -q 'makeFavorites()' "$work/Moved/Modules/Sources/SampleNavigation/RootView.swift"
+    grep -q 'favoritesConfigurator.makeScreen()' "$work/Moved/Modules/Sources/SampleNavigation/RootView.swift"
     "$work/Moved/Scripts/verify"
     minimal="$work/Minimal"
     "$local_generator" export "$work/Moved" "$minimal" --minimal
-    [[ ! -e "$minimal/AGENTS.md" && ! -e "$minimal/.agents" ]]
+    [[ ! -e "$minimal/AGENTS.md" && ! -e "$minimal/CLAUDE.md" && ! -e "$minimal/.agents" ]]
     [[ ! -e "$minimal/Packages/Starter/Tools" && ! -e "$minimal/Packages/Starter/Skills" ]]
     [[ ! -e "$minimal/Packages/Starter/Sources/AppLogging" ]]
     [[ -f "$minimal/Modules/Sources/SampleFavorites/Scenes/Favorites/FavoritesScreen.swift" ]]

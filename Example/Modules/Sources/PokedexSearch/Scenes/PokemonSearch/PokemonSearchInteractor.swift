@@ -5,6 +5,7 @@ import PokedexCore
 enum PokemonSearchIntent { case initial, search, refresh, more }
 
 @MainActor protocol PokemonSearchInteracting: AnyObject {
+    func observeBookmarks() async
     func viewAppeared() async
     func viewDisappeared()
     func bookmarkButtonTapped(_ pokemon: Pokemon.Summary)
@@ -20,7 +21,7 @@ enum PokemonSearchIntent { case initial, search, refresh, more }
 @MainActor final class DefaultPokemonSearchInteractor: PokemonSearchInteracting {
     private var hasTypes = false
     @Injected(\.pokemonService) private var service: any PokemonService
-    @Injected(\.pokemonLibrary) private var library: any PokemonLibrary
+    private let library = DIContainer.shared.pokemonLibrary
     private let presenter: PokemonSearchPresenter
     private var entries: [Pokemon.Summary] = []
     private var next: Int?
@@ -30,9 +31,20 @@ enum PokemonSearchIntent { case initial, search, refresh, more }
 
     init(presenter: PokemonSearchPresenter) { self.presenter = presenter }
 
+    func observeBookmarks() async {
+        do {
+            for await value in try library().savedIDs() {
+                guard !Task.isCancelled else { return }
+                presenter.presentBookmarks(value)
+            }
+        } catch {
+            if !Task.isCancelled { presenter.presentObservationFailure() }
+        }
+    }
+
     func bookmarkButtonTapped(_ pokemon: Pokemon.Summary) {
         do {
-            try library.toggle(pokemon)
+            try library().toggle(pokemon)
         } catch {
             presenter.presentSaveFailure()
         }

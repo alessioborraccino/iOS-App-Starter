@@ -8,6 +8,7 @@ import Testing
 
         let context = ___VARIABLE_productName___Configurator.context
         let other = ___VARIABLE_productName___Configurator.context
+        #expect(context.viewModel.title.isEmpty)
         context.interactor.viewAppeared()
         context.interactor.viewAppeared()
         #expect(other.viewModel.title.isEmpty)

@@ -3,14 +3,13 @@ import PokedexUI
 import SwiftUI
 import UI
 
-struct PokemonSettingsScreen: View {
+package struct PokemonSettingsScreen: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var size
-    @AppStorage(Theme.preference.name) private var theme = Theme.preference.defaultValue
-    @AppStorage(AppLanguage.preference.name) private var language = AppLanguage.preference.defaultValue
+    @State private var model = PokemonSettingsViewModel()
     private let palette = ColorPalette()
 
-    var body: some View {
+    package var body: some View {
         ScrollView {
             VStack(spacing: Spacing.medium) {
                 appearance
@@ -22,6 +21,7 @@ struct PokemonSettingsScreen: View {
         .frame(maxWidth: .infinity)
         .pokedexBackground
         .pokedexNavigationTitle(.settingsTitle)
+        .onAppear { model.viewLoaded() }
     }
 
     private var appearance: some View {
@@ -31,7 +31,7 @@ struct PokemonSettingsScreen: View {
                     Text(.appearanceTitle)
                         .font(.title2.bold())
                         .accessibilityAddTraits(.isHeader)
-                    Pill(Text(theme.title))
+                    Pill(Text(model.theme.title))
                         .controlSize(.small)
                         .accessibilityHidden(true)
                 }
@@ -40,7 +40,7 @@ struct PokemonSettingsScreen: View {
                     illustration
                 }
             }
-            Picker(.colorTheme, selection: $theme) {
+            Picker(.colorTheme, selection: $model.theme) {
                 ForEach(Theme.allCases, id: \.self) { theme in
                     Text(theme.title).tag(theme)
                 }
@@ -77,7 +77,7 @@ struct PokemonSettingsScreen: View {
         LabeledContent {
             LanguagePickerView(
                 .languageTitle,
-                selection: $language,
+                selection: $model.language,
                 title: languageTitle
             )
             .labelsHidden()

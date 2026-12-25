@@ -3,14 +3,17 @@ import SwiftUI
 // Feature imports
 
 public struct RootView: View {
+    // Feature properties
+
     public init() {}
 
     public var body: some View {
         NavigationStack {
             VStack {
-                DIContainer.makeHome()
+                homeConfigurator.makeScreen()
                 // Feature links
             }
+            // Feature destinations
         }
     }
 }

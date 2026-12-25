@@ -7,12 +7,12 @@ struct PokemonSearchBookmarkButton: View {
     @Environment(\.locale) private var locale
     let pokemon: Pokemon.Summary
     let isSaved: Bool
-    let bookmarkButtonTapped: (Pokemon.Summary) -> Void
+    let interactor: any PokemonSearchInteracting
     private let palette = ColorPalette()
 
     var body: some View {
         Button {
-            bookmarkButtonTapped(pokemon)
+            interactor.bookmarkButtonTapped(pokemon)
         } label: {
             Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
                 .font(.body.weight(.semibold))

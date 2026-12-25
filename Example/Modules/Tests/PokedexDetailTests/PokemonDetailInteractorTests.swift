@@ -2,6 +2,7 @@ import Core
 import FactoryTesting
 import Foundation
 import Networking
+import Observation
 import PokedexCore
 import SwiftData
 import Testing
@@ -22,14 +23,17 @@ private func fixture(_ name: String) throws -> Data {
 
         let database = try ModelContainer(for: PokemonBookmark.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let container = DIContainer.shared
-        container.pokemonDatabase.register { .success(database) }
+        container.pokemonDatabase.register { database }
         container.urlDataLoader.register { [loader] in loader }
-        let detail = PokemonDetailViewModel()
         let pokemon = Pokemon.Summary(id: .init(rawValue: 1), slug: "bulbasaur")
+        let detail = PokemonDetailViewModel(id: pokemon.id)
         let interactor: any PokemonDetailInteracting = PokemonDetailInteractor(
+            pokemon: pokemon,
             presenter: PokemonDetailPresenter(viewModel: detail)
         )
-        interactor.bookmarkButtonTapped(pokemon)
+        let locale = Locale(identifier: "de")
+        #expect(detail.title(locale).isEmpty)
+        interactor.bookmarkButtonTapped()
         let initial = try database.mainContext.fetch(FetchDescriptor<PokemonBookmark>())
         #expect(initial.map(\.slug) == ["bulbasaur"])
         #expect(loader.dataCallCount == 0)
@@ -37,9 +41,10 @@ private func fixture(_ name: String) throws -> Data {
         loader.dataHandler = { request in
             (Data(), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
-        await interactor.viewAppeared(pokemon)
+        await interactor.viewAppeared()
         #expect(detail.loadFailed)
-        interactor.bookmarkButtonTapped(pokemon)
+        #expect(detail.title(locale) == "Bisasam")
+        interactor.bookmarkButtonTapped()
         #expect(try database.mainContext.fetchCount(FetchDescriptor<PokemonBookmark>()) == 0)
         let data = try fixture("bulbasaur")
         let summary = try JSONDecoder().decode(Pokemon.self, from: data).summary
@@ -48,9 +53,9 @@ private func fixture(_ name: String) throws -> Data {
         #expect(summary.title(preferences: ["de"]) == "Bisasam")
         #expect(summary.displayTypes.map(\.slug) == ["grass", "poison"])
         respond(with: data)
-        await interactor.retryButtonTapped(pokemon)
+        await interactor.retryButtonTapped()
         interactor.viewDisappeared()
-        await interactor.viewAppeared(pokemon)
+        await interactor.viewAppeared()
         let info = try #require(detail.info)
         #expect(!detail.loadFailed)
         #expect(info.number == "#0001")
@@ -63,10 +68,10 @@ private func fixture(_ name: String) throws -> Data {
         #expect(info.baseStatistics.first?.translation?.title(preferences: ["en"]) == "HP")
         #expect(loader.dataCallCount == 5)
 
-        interactor.bookmarkButtonTapped(pokemon)
+        interactor.bookmarkButtonTapped()
         let savedBookmarks = try database.mainContext.fetch(FetchDescriptor<PokemonBookmark>())
         #expect(savedBookmarks.map(\.slug) == ["bulbasaur"])
-        interactor.bookmarkButtonTapped(pokemon)
+        interactor.bookmarkButtonTapped()
         #expect(try database.mainContext.fetchCount(FetchDescriptor<PokemonBookmark>()) == 0)
     }
 
@@ -75,11 +80,11 @@ private func fixture(_ name: String) throws -> Data {
 
         let database = try ModelContainer(for: PokemonBookmark.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let container = DIContainer.shared
-        container.pokemonDatabase.register { .success(database) }
+        container.pokemonDatabase.register { database }
         container.urlDataLoader.register { [loader] in loader }
-        let detail = PokemonDetailViewModel()
-        let interactor = PokemonDetailInteractor(presenter: PokemonDetailPresenter(viewModel: detail))
         let pokemon = Pokemon.Summary(id: .init(rawValue: 1), slug: "bulbasaur")
+        let detail = PokemonDetailViewModel(id: pokemon.id)
+        let interactor = PokemonDetailInteractor(pokemon: pokemon, presenter: PokemonDetailPresenter(viewModel: detail))
         let started = AsyncStream<Void>.makeStream()
         let resume = AsyncStream<Void>.makeStream()
         respond(with: try fixture("bulbasaur")) {
@@ -87,7 +92,7 @@ private func fixture(_ name: String) throws -> Data {
             for await _ in resume.stream {}
         }
 
-        let retry = Task { await interactor.retryButtonTapped(pokemon) }
+        let retry = Task { await interactor.retryButtonTapped() }
         for await _ in started.stream {}
         interactor.viewDisappeared()
         resume.continuation.finish()
@@ -115,5 +120,24 @@ private func fixture(_ name: String) throws -> Data {
             }
             return (payload, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
+    }
+
+    @Test
+    func `given a library subscription, when bookmarks arrive, then the detail model reflects the saved pokemon`() async {
+
+        let library = PokemonLibraryMock()
+        DIContainer.shared.pokemonLibrary.register { library }
+        let pokemon = Pokemon.Summary(id: .init(rawValue: 1), slug: "bulbasaur")
+        let model = PokemonDetailViewModel(id: pokemon.id)
+        let interactor = PokemonDetailInteractor(pokemon: pokemon, presenter: PokemonDetailPresenter(viewModel: model))
+        library.isSavedHandler = { id in
+            #expect(id == pokemon.id)
+            return .untilFinished {
+                model.isSaved ? .finish : .next(true)
+            }
+        }
+        await interactor.observeBookmark()
+        #expect(model.isSaved)
+        #expect(library.isSavedCallCount == 1)
     }
 }

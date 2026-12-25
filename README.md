@@ -14,6 +14,26 @@ The name AppLogging keeps Apple’s swift-log module available as `Logging`. The
 
 See [UI documentation](Sources/UI/README.md) for branding and typography. The [Pokédex example](Example/README.md) demonstrates app-owned tab navigation, Clean Swift scenes, live search and SwiftData persistence.
 
+## Installing skills for new apps
+
+Choose one command from the Starter checkout. Install once per agent, then start a new session in the parent directory of your next app.
+
+```sh
+Scripts/dev install-skills --codex   # ~/.codex/skills (default)
+Scripts/dev install-skills --claude  # ~/.claude/skills
+Scripts/dev install-skills --dir "$HOME/.agents/skills"
+```
+
+The command links all six Starter skills from this checkout. Keep the checkout in place so the links stay valid. The Codex and Claude Code options respect `CODEX_HOME` and `CLAUDE_CONFIG_DIR`. For another agent, pass its exact skills directory with `--dir`.
+
+When the selected Xcode supports `xcrun agent skills export`, the command also copies its bundled skills. Otherwise, it skips Xcode skills. Rerun after upgrading Xcode to add new skills. Existing files, directories and symlinks are preserved, so previously copied skills stay at their installed version.
+
+Try this prompt in the new session.
+
+> Use ios-app-starter to create Pantry in ./Pantry with bundle ID com.example.Pantry. Build a searchable grocery list. Follow the generated project guide, add tests and run Scripts/verify.
+
+New apps and development exports share one guide in `AGENTS.md`. Claude Code imports it through `CLAUDE.md`. For other agents, ask them to read `AGENTS.md` before editing. The guide covers the architecture, UI conventions and generated mocks used in Pokédex. Run `Scripts/verify` from the generated app to check structure, package and workspace tests, Release build and archive privacy requirements.
+
 ## Creating an app
 
 Use the [iOS App Starter skill](Skills/ios-app-starter/SKILL.md) directly from this checkout or run its generator with Swift 6.4.
@@ -48,7 +68,7 @@ Four other companion skills reuse the same local checkout.
 - [Stateless API repositories](Skills/ios-starter-repository/SKILL.md) covers Starter Networking, Core DI and offline tests with generated mocks.
 - [Actor services](Skills/ios-starter-service/SKILL.md) generate a cached service, DI registration, mocks and offline tests over an existing repository.
 - [Testing](Skills/ios-starter-testing/SKILL.md) covers generated mocks, deterministic concurrency and snapshots. Run `Skills/ios-starter-testing/scripts/test-target ../Sample SampleHomeTests` for an audited, focused package run.
-- [Feature views](Skills/ios-starter-feature/SKILL.md) covers simple, medium and full scenes, navigation, shared UI components and design tokens.
+- [Feature views](Skills/ios-starter-feature/SKILL.md) covers simple, medium, full and detail scenes, navigation, shared UI components and design tokens.
 
 For a stateless JSON GET repository in an existing generated feature, supply the contract explicitly. The following example decodes a list. Remove `--dry-run` to apply the changes.
 
@@ -80,28 +100,39 @@ Use a new sibling directory. The reviewer copy contains the workspace, app, conf
 
 ## Creating a SwiftUI scene
 
-Use `--style simple` for a screen, `--style medium` for a screen with an observable view model, or `--style full` for a configurator, interactor protocol and implementation, presenter, view model and screen. The CLI supports the same flag for `create`, `add-feature` and `GenerateScene`. The default and Xcode templates use full scenes. Each style generates one relevant Swift Testing suite. Replace the sample behavior and tests together.
+Use `--style simple` for a screen, `--style medium` for a screen, observable view model and configurator, or `--style full` for a configurator, interactor protocol and implementation, presenter, view model and screen. The CLI supports the same flag for `create`, `add-feature` and `GenerateScene`. The default is full. Use `--style detail` with `add-feature` or `GenerateScene` for a destination owned by navigation. Keep `create` on simple, medium or full. Replace the sample integer ID with the domain ID or pass a summary to the interactor and its stable ID to the view model. Each style generates one relevant Swift Testing suite. Replace the sample behavior and tests together.
 
-Run these commands from the Starter checkout. The first previews all destinations. The second writes the files.
+Run these commands from the Starter checkout. The first previews a standalone scene, the second writes it, and the third previews a navigation-owned destination.
 
 ```sh
 swift run GenerateScene PokemonFavorites --module PokedexHome --package Example/Modules --dry-run --json
 swift run GenerateScene PokemonFavorites --module PokedexHome --package Example/Modules
+swift run GenerateScene FavoriteDetail --style detail --module PokedexHome --package Example/Modules --dry-run --json
 ```
 
-For full scenes, name interactor methods after user or lifecycle events, such as `retryButtonTapped()` and `paginationFooterAppeared()`. Keep a distinct method for every event even when several forward to the same private operation. Views report events, interactors decide what to do, presenters update display state, and views render that state.
+For a new module in a generated workspace, run `Skills/ios-app-starter/scripts/starter add-feature "$APP" ItemDetails --style detail`. The sample button selects item 1. Connect the selection to your list and replace the sample ID. For an existing navigation root without the feature markers, use `--no-route` and wire the destination manually.
 
-Use an UpperCamelCase scene name without a `Screen` suffix. The package path defaults to the current directory and can point to another trusted local package. The generator evaluates its manifest with SwiftPM. The existing production target must depend on Starter’s `UI` product. Its companion test target must depend on the production target. Both must use automatic source discovery and the standard layout.
+A standalone full screen owns `@State private var viewContext = FeatureConfigurator.context`. The configurator returns a fresh context for each screen. For a detail screen, navigation stores `FeatureScreen.Context?` as the selection. Call `makeContext(for:)` on selection and `makeScreen(_:)` with that existing context in the destination. The screen receives `let viewContext: Context`. Keep separate selections per tab and clear only the dismissed one. Use the navigation view model for coordinated routes. Avoid a second selection ID, route wrapper or rebuilding the context in `body`.
+
+The detail view model exposes an immutable, nonisolated `id`. When the model is identifiable, `ViewContext` uses that ID for identity, equality and hashing. Two independent contexts can compare equal. Check their model and interactor references when testing ownership. Use local `@Bindable` only for controls that need bindings.
+
+Keep initializers limited to storing inputs and dependencies. Restore preferences or run one-time setup in a guarded `viewLoaded()`. Use `viewAppeared()` for work that should repeat. Send parameterless events when the interactor already owns the selected input. Start asynchronous work in SwiftUI tasks and handle cancellation before publishing results.
+
+For full and detail scenes, name interactor methods after user or lifecycle events, such as `retryButtonTapped()` and `paginationFooterAppeared()`. Keep a distinct method for every event even when several forward to the same private operation. Views report events, interactors decide what to do, presenters update display state, and views render that state.
+
+Use an UpperCamelCase scene name without a `Screen` suffix. The package path defaults to the current directory and can point to another trusted local package. The generator evaluates its manifest with SwiftPM. The existing production target must depend on Starter’s `Core` and `UI` products. Its companion test target must depend on the production target. Both must use automatic source discovery and the standard layout.
 
 - Production files go in `Sources/<Module>/Scenes/<Scene>/`.
 - Tests go in `Tests/<Module>Tests/`. Make sure the target is already in your test plan.
-- Wire the new screen into the app’s DI factory and navigation as needed. The generator leaves manifests, test plans, factories and routes unchanged.
+- Each style registers an internal configurator through a package-scoped protocol. For example, inject `@Injected(\.configurePokemonFavorites) private var favorites: any PokemonFavoritesConfiguring` in navigation and call `favorites.makeScreen()`. The method returns `PokemonFavoritesScreen` directly. GenerateScene leaves manifests, test plans and routes unchanged.
 
 For automation, run `swift run --package-path <starter-checkout> GenerateScene <Scene> --module <Module> --package <absolute-package-path> --dry-run --json`. On success, stdout contains a JSON object with `dryRun` and an ordered `files` array of absolute paths. Omit `--dry-run` to apply the same checks and create files. Errors go to stderr with nonzero exit status. Existing destination files block the entire operation. Run the consuming package’s test plan after generation.
 
 ### Xcode
 
 Run `Scripts/dev templates` once. It links this checkout’s Templates directory into your user file templates and refuses to replace another installation. Keep the checkout in place. The CLI works independently of this installation.
+
+For a navigation-owned destination, use **Detail Scene** and **Detail Scene Tests** in the same steps.
 
 1. Create or select the scene folder under `Sources/<Module>/Scenes`. Press **⌘N** and choose **iOS App Starter → Scene**. Enter the scene name.
 2. Select `Tests/<Module>Tests`. Press **⌘N** and choose **iOS App Starter → Scene Tests**. Enter the same scene name and the production module name.
@@ -181,7 +212,7 @@ let cache = try fileCache((directory: nil, fileName: "resources", baseDirectoryU
 
 Run `Scripts/dev lint` to check tests and generated mocks. Run `Scripts/dev test` for all tooling integration suites. See [developer commands](Scripts/README.md) for focused checks, formatting and Git hooks.
 
-Open `Package.swift` in Xcode, select `iOS-App-Starter-Package` and press ⌘U to run the `Starter` plan. For Pokédex, open `Example/Pokedex.xcworkspace`, select `Pokedex` and press ⌘U. The [example verification guide](Example/README.md#verification) shows how to run the same plan from the standalone package. Both Starter and Pokédex enable parallel testing.
+Open `Package.swift` in Xcode, select `iOS-App-Starter-Package` and press ⌘U to run the `Starter` plan. For Pokédex, open `Example/Pokedex.xcworkspace`, select `Pokedex` and press ⌘U. The [example verification guide](Example/README.md#verification) shows how to run the same plan from the standalone package. Run Starter before Pokédex and wait for each plan to finish. Both plans enable parallel testing internally.
 
 Use Xcode 27.3 and an iPhone 18 Pro simulator running iOS 27.3 to match the UI reference images. Run both test commands from the repository root for full coverage. To focus on UI tests, add `-only-testing:UITests` before `test` in the Starter command.
 

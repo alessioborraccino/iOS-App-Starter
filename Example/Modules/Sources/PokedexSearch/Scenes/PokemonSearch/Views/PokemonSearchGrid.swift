@@ -9,11 +9,8 @@ struct PokemonSearchGrid: View {
     let types: [Pokemon.ElementalType]
     let status: PokemonSearchViewModel.Status
     let hasNext: Bool
-    let savedIDs: Set<Pokemon.Identifier>
+    let interactor: any PokemonSearchInteracting
     let pokemonSelected: (Pokemon.Summary) -> Void
-    let bookmarkButtonTapped: (Pokemon.Summary) -> Void
-    let paginationRetryButtonTapped: @MainActor () async -> Void
-    let paginationFooterAppeared: @MainActor () async -> Void
 
     var body: some View {
         let minimum: CGFloat = size.isAccessibilitySize ? 300 : (size > .large ? 175 : 145)
@@ -31,8 +28,8 @@ struct PokemonSearchGrid: View {
                     PokemonSearchCard(model: model, availableTypes: types, pokemonSelected: pokemonSelected)
                     PokemonSearchBookmarkButton(
                         pokemon: model.pokemon,
-                        isSaved: savedIDs.contains(model.pokemon.id),
-                        bookmarkButtonTapped: bookmarkButtonTapped
+                        isSaved: model.isSaved,
+                        interactor: interactor
                     )
                 }
             }
@@ -44,10 +41,10 @@ struct PokemonSearchGrid: View {
                             .accessibilityLabel(.loadingMore)
                             .id(cards.last?.id)
                             .task {
-                                if status == .ready { await paginationFooterAppeared() }
+                                if status == .ready { await interactor.paginationFooterAppeared() }
                             }
                     case .moreFailed:
-                        AsyncButton(.retryPagination, action: paginationRetryButtonTapped)
+                        AsyncButton(.retryPagination, action: interactor.paginationRetryButtonTapped)
                     default:
                         EmptyView()
                 }

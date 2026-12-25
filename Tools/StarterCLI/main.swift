@@ -37,7 +37,7 @@
 
     let usage = """
         starter create APP DESTINATION [--bundle-id ID] [--style simple|medium|full]
-        starter add-feature APP_PATH NAME [--style simple|medium|full] [--no-route]
+        starter add-feature APP_PATH NAME [--style simple|medium|full|detail] [--no-route]
         starter export APP_PATH OUTPUT [--minimal]
         add-repository APP_PATH MODEL --module MODULE --url URL --field name:Type [--list] [--dry-run]
         add-service APP_PATH MODEL --module MODULE [--dry-run]

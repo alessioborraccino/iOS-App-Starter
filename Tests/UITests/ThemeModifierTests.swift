@@ -13,7 +13,7 @@ import UITesting
         func content(_ theme: Theme) -> some View {
 
             Text("Title")
-                .modifier(ThemeModifier(theme: theme))
+                .observingTheme(theme)
                 .onPreferenceChange(PreferredColorSchemeKey.self) { value in
                     scheme.withLock { $0 = value }
                 }

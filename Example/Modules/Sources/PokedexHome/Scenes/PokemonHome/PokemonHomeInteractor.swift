@@ -1,22 +1,30 @@
 import Core
-import Observation
 import PokedexCore
 
 @MainActor protocol PokemonHomeInteracting: AnyObject {
-    var retryCount: Int { get }
-    func bookmarksNeedingMetadata(in items: [PokemonBookmark]) -> [PokemonBookmark]
+    func observeBookmarks() async
     func viewAppeared() async
-    func bookmarksNeedingMetadataChanged(_ items: [PokemonBookmark]) async
+    func bookmarksNeedingMetadataChanged(_ ids: [Pokemon.Identifier]) async
     func retryButtonTapped()
 }
 
-@MainActor @Observable final class PokemonHomeInteractor: PokemonHomeInteracting {
-    @ObservationIgnored @Injected(\.pokemonService) private var service: any PokemonService
-    @ObservationIgnored @Injected(\.pokemonLibrary) private var library: any PokemonLibrary
-    private(set) var retryCount = 0
+@MainActor final class PokemonHomeInteractor: PokemonHomeInteracting {
+    @Injected(\.pokemonService) private var service: any PokemonService
+    private let library = DIContainer.shared.pokemonLibrary
     private let presenter: PokemonHomePresenter
 
     init(presenter: PokemonHomePresenter) { self.presenter = presenter }
+
+    func observeBookmarks() async {
+        do {
+            for await value in try library().bookmarks() {
+                guard !Task.isCancelled else { return }
+                presenter.presentBookmarks(value)
+            }
+        } catch {
+            if !Task.isCancelled { presenter.presentObservationFailure() }
+        }
+    }
 
     func viewAppeared() async {
         if let metadata = try? await service.metadata, !Task.isCancelled {
@@ -24,21 +32,16 @@ import PokedexCore
         }
     }
 
-    func bookmarksNeedingMetadata(in items: [PokemonBookmark]) -> [PokemonBookmark] {
-        items.filter(\.needsMetadata)
-    }
+    func retryButtonTapped() { presenter.retryLookup() }
 
-    func retryButtonTapped() { retryCount += 1 }
-
-    func bookmarksNeedingMetadataChanged(_ items: [PokemonBookmark]) async {
+    func bookmarksNeedingMetadataChanged(_ ids: [Pokemon.Identifier]) async {
         guard !Task.isCancelled else { return }
         presenter.presentLoading()
-        let ids = items.map(\.identifier)
         guard !ids.isEmpty else { return }
         do {
             let summariesByID = try await service.summaries(for: ids)
             try Task.checkCancellation()
-            try library.update(items, with: summariesByID)
+            try library().update(summariesByID)
             if ids.contains(where: { summariesByID[$0] == nil }) { presenter.presentFailure() }
         } catch {
             if !Task.isCancelled { presenter.presentFailure() }

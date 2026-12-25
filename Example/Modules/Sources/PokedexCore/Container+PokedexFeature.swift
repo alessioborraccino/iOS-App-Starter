@@ -7,15 +7,19 @@ extension DIContainer {
         dependency { ModelConfiguration() }
     }
 
-    public var pokemonDatabase: Dependency<Result<ModelContainer, any Error>> {
+    public var pokemonDatabase: ThrowingDependency<ModelContainer, any Error> {
         dependency(scope: .cached) {
-            Result { try ModelContainer(for: PokemonBookmark.self, configurations: self.pokemonStoreConfiguration()) }
+            try ModelContainer(for: PokemonBookmark.self, configurations: self.pokemonStoreConfiguration())
         }
     }
 
-    package var pokemonLibrary: MainActorDependency<any PokemonLibrary> {
-        dependency { @MainActor in
-            SwiftDataPokemonLibrary(database: self.pokemonDatabase())
+    package var pokemonLibrary: ThrowingMainActorDependency<any PokemonLibrary, any Error> {
+        dependency { @MainActor in try self.sharedLibrary() }
+    }
+
+    private var sharedLibrary: ThrowingDependency<SwiftDataPokemonLibrary, any Error> {
+        dependency(scope: .cached) {
+            SwiftDataPokemonLibrary(database: try self.pokemonDatabase())
         }
     }
 

@@ -1,20 +1,25 @@
+import Core
 import Observation
 import PokedexCore
+import PokedexDetail
 
 @MainActor @Observable
 final class PokedexTabViewModel {
     enum Tab { case home, search, settings }
 
+    @ObservationIgnored
+    @Injected(\.pokedexDetailConfigurator) private var detail: any PokedexDetailConfiguring
+
     var selectedTab = Tab.home
-    var homeSelection: Pokemon.Summary?
-    var searchSelection: Pokemon.Summary?
+    var homeSelection: PokemonDetailScreen.Context?
+    var searchSelection: PokemonDetailScreen.Context?
 
     func selectHome(_ pokemon: Pokemon.Summary) {
-        homeSelection = pokemon
+        homeSelection = detail.makeContext(for: pokemon)
     }
 
     func selectSearch(_ pokemon: Pokemon.Summary) {
-        searchSelection = pokemon
+        searchSelection = detail.makeContext(for: pokemon)
     }
 
     func searchButtonTapped() {

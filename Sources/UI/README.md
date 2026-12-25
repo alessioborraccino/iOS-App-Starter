@@ -4,12 +4,18 @@ Import `UI` for reusable SwiftUI components, design tokens and theme support. Th
 
 ## Public API
 
-- Use `LanguagePickerView` with an app-defined list of languages. Apply `.modifier(LanguageModifier(locale: locale))` at the root. Pass `nil` to inherit the system locale. Resolve dynamic labels using the SwiftUI environment locale.
-- Apply `.modifier(ThemeModifier(theme: theme))` at the root of your view hierarchy. The app supplies a `Theme` value and owns persistence.
+- Use `LanguagePickerView` with an app-defined list of languages. Apply `.observingLanguage(locale)` at the root. Pass `nil` to inherit the system locale. Resolve dynamic labels using the SwiftUI environment locale.
+- Apply `.observingTheme(theme)` at the root of your view hierarchy. The app supplies a `Theme` value and owns persistence.
 - Language and theme changes crossfade the active window for 350 ms. Both modifiers respect Reduce Motion.
 - `ColorPalette`: semantic colors with light and dark asset variants. Text colors use SwiftUI styles.
 - `Typography`: native text styles through `font` and `textStyle`. `Typography.Scale` accepts optional font overrides.
 - `Spacing` and `CornerRadius`: point values for layout and shapes.
+
+## Scene ownership
+
+A standalone full screen owns `@State private var viewContext = FeatureConfigurator.context`. The configurator returns a fresh context for each screen. For a detail screen, navigation stores `FeatureScreen.Context?` as the selection. Call `makeContext(for:)` on selection and `makeScreen(_:)` with that existing context in the destination. The screen receives `let viewContext: Context`. Keep separate selections per tab and clear only the dismissed one. Use the navigation view model for coordinated routes. Avoid a second selection ID, route wrapper or rebuilding the context in `body`.
+
+The detail view model exposes an immutable, nonisolated `id`. When the model is identifiable, `ViewContext` uses that ID for identity, equality and hashing. Two independent contexts can compare equal. Check their model and interactor references when testing ownership. Use local `@Bindable` only for controls that need bindings.
 
 ## Components
 

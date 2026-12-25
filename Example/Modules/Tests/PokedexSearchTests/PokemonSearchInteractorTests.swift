@@ -2,6 +2,7 @@ import Core
 import FactoryTesting
 import Foundation
 import Networking
+import Observation
 import PokedexCore
 import SwiftData
 import Testing
@@ -18,10 +19,9 @@ private func fixture(_ name: String) throws -> Data {
     private let loader = URLDataLoaderMock()
     private let model = PokemonSearchViewModel()
 
-    private func makeInteractor(database: Result<ModelContainer, any Error> = .failure(URLError(.cannotWriteToFile))) -> any PokemonSearchInteracting {
+    private func makeInteractor() -> any PokemonSearchInteracting {
 
         let container = DIContainer.shared
-        container.pokemonDatabase.register { database }
         container.urlDataLoader.register { [loader] in loader }
         return DefaultPokemonSearchInteractor(
             presenter: PokemonSearchPresenter(viewModel: model)
@@ -66,7 +66,8 @@ private func fixture(_ name: String) throws -> Data {
     func `given a search result, when tapping its bookmark twice, then the shared collection saves and removes it`() throws {
 
         let database = try ModelContainer(for: PokemonBookmark.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
-        let interactor = makeInteractor(database: .success(database))
+        DIContainer.shared.pokemonDatabase.register { database }
+        let interactor = makeInteractor()
         let pokemon = Pokemon.Summary(id: .init(rawValue: 25), slug: "pikachu")
         let descriptor = FetchDescriptor<PokemonBookmark>(predicate: PokemonBookmark.matching(pokemon.id))
         interactor.bookmarkButtonTapped(pokemon)
@@ -85,8 +86,12 @@ private func fixture(_ name: String) throws -> Data {
     @Test
     func `given an unavailable collection, when tapping a bookmark, then search reports the save failure`() {
 
+        let library = PokemonLibraryMock()
+        library.toggleHandler = { _ in throw URLError(.cannotWriteToFile) }
+        DIContainer.shared.pokemonLibrary.register { library }
         let interactor = makeInteractor()
         interactor.bookmarkButtonTapped(.init(id: .init(rawValue: 25), slug: "pikachu"))
+        #expect(library.toggleCallCount == 1)
         #expect(model.saveFailed)
         #expect(loader.dataCallCount == 0)
     }
@@ -286,5 +291,29 @@ private func fixture(_ name: String) throws -> Data {
         #expect(model.status == .ready)
         #expect(model.cards.first?.number == "#0001")
         #expect(loader.dataCallCount == 4)
+    }
+
+    @Test
+    func `given a library subscription, when bookmarks arrive, then the search model reflects the saved pokemon`() async {
+
+        let library = PokemonLibraryMock()
+        DIContainer.shared.pokemonLibrary.register { library }
+        let pokemon = Pokemon.Summary(id: .init(rawValue: 1), slug: "bulbasaur")
+        let presenter = PokemonSearchPresenter(viewModel: model)
+        let interactor = DefaultPokemonSearchInteractor(presenter: presenter)
+        presenter.presentEntries([pokemon], hasNext: true)
+        model.status = .moreFailed
+        library.savedIDsHandler = { [model] in
+            .untilFinished {
+                model.cards.first?.isSaved == true ? .finish : .next([pokemon.id])
+            }
+        }
+        await interactor.observeBookmarks()
+        #expect(model.cards.first?.isSaved == true)
+        #expect(model.status == .moreFailed)
+        #expect(model.hasNext)
+        presenter.presentEntries([pokemon], hasNext: false)
+        #expect(model.cards.first?.isSaved == true)
+        #expect(library.savedIDsCallCount == 1)
     }
 }

@@ -1,6 +1,12 @@
 import SwiftUI
 
-struct LaunchReveal: ViewModifier {
+extension View {
+    func withPokeballReveal() -> some View {
+        modifier(PokeballReveal())
+    }
+}
+
+private struct PokeballReveal: ViewModifier {
 
     @Environment(\.accessibilityReduceMotion)
     private var shouldReduceMotion

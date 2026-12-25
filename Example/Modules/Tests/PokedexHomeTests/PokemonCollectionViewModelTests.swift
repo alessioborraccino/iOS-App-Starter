@@ -8,14 +8,14 @@ import Testing
     func `given updated bookmarks, when rebuilding sections, then duplicate types and obsolete selection disappear`() throws {
 
         let saved = PokemonBookmark(id: .init(rawValue: 1), slug: "bulbasaur")
-        let initial = PokemonCollectionViewModel(bookmarks: [saved], types: [])
+        let initial = PokemonCollectionViewModel(bookmarks: [saved.summary], types: [])
         #expect(initial.ids == [""])
         var selection = PokemonCollectionViewModel.Selection()
         selection.select("")
         selection[expanded: ""] = false
 
         saved.typeSlugs = ["grass", "grass", "poison"]
-        let updated = PokemonCollectionViewModel(bookmarks: [saved], types: [])
+        let updated = PokemonCollectionViewModel(bookmarks: [saved.summary], types: [])
         selection.reconcile(with: updated.ids)
         #expect(selection.selectedIDs.isEmpty)
         #expect(selection.collapsedIDs.isEmpty)
@@ -45,7 +45,7 @@ import Testing
         saved.typeSlugs = ["grass", "poison"]
         let other = PokemonBookmark(id: .init(rawValue: 4), slug: "charmander")
         other.typeSlugs = ["fire"]
-        let model = PokemonCollectionViewModel(bookmarks: [saved, other], types: [])
+        let model = PokemonCollectionViewModel(bookmarks: [saved.summary, other.summary], types: [])
         var selection = PokemonCollectionViewModel.Selection()
         selection.select("grass")
         selection.select("poison")

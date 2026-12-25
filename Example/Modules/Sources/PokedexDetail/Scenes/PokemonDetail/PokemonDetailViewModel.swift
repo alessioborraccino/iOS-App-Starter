@@ -2,7 +2,13 @@ import Foundation
 import Observation
 import PokedexCore
 
-@MainActor @Observable final class PokemonDetailViewModel {
+@MainActor @Observable package final class PokemonDetailViewModel: Identifiable {
+    package nonisolated let id: Pokemon.Identifier
+
+    init(id: Pokemon.Identifier) {
+        self.id = id
+    }
+
     struct Info {
         struct BaseStatistic {
             let name: String
@@ -18,6 +24,10 @@ import PokedexCore
         let weight: Measurement<UnitMass>
         let baseStatistics: [BaseStatistic]
     }
+    var title: (Locale) -> String = { _ in "" }
+    var observationFailed = false
+    var observationAttempt = 0
+    var isSaved = false
     var info: Info?
     var loadFailed = false
     var saveFailed = false

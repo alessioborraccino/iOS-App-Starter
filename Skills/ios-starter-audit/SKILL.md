@@ -20,8 +20,16 @@ Choose one output format. Exit zero means no findings. JSON includes passed, cou
 - Test formatting, conventions and mock freshness use Starter's Scripts/dev lint. Resolve stale mocks with `swift run GenerateMocks --package "$APP/Modules"` from Starter when edits are in scope.
 - For review requests report findings with locations and suggested fixes. For generation, correct the source of each failure, rerun the audit and then run the applicable package plan and workspace verification. Never edit unrelated files to force a pass.
 
-These are structural checks. Verify behavior, route reachability, DI lifetimes, visual quality and cancellation separately. A clean audit does not prove correctness.
+Repository and service protocols require explicit Sendable conformance and a generated mock in the owning target. The audit rejects direct injection into a scene view model with a matching interactor file. Medium view models can inject dependencies. Verify that observable models mark those properties with `@ObservationIgnored`.
+
+## Review behavior after structural checks
+
+Trace a real route from navigation to the dependency and back to the rendered state. Check for sample IDs, placeholder actions and assertions that exercise only the scaffold. Review target dependencies for feature-to-feature coupling. Verify cache lifetimes, cancellation, stale responses, pagination retry and failed writes using the [testing checklist](../ios-starter-testing/SKILL.md#exercise-cross-feature-behavior) where applicable.
+
+Check localized strings in the owning bundle, VoiceOver controls, large text, light and dark appearance, compact and expanded navigation, and back behavior. Review required-reason APIs against the privacy manifest. Report which checks ran, evidence and remaining gaps. A clean structural audit does not prove these behaviors.
 
 Use [Starter testing](../ios-starter-testing/SKILL.md) for test design, generated mocks, snapshots and focused target runs.
 
-Scene checks infer the style from the files. A screen alone needs screen tests. A screen with a view model needs view model tests. Any presenter, interactor or configurator marks a full scene and requires all five roles plus interactor tests. Keep focused presenter and screen tests wherever they add behavioral coverage.
+Review context ownership separately. Check that full screens retain their own context and detail screens receive the existing navigation selection. Verify that app startup runs once, initializers do no presentation or I/O, and throwing storage failures have a visible state.
+
+Scene checks infer the style from the files. A screen alone needs screen tests. A screen with a view model needs view model tests. Medium scenes may include a configurator. The audit checks its declaration when present. A presenter, an interactor or a configurator without a view model triggers full or detail scene checks for all five roles and interactor tests. Keep focused presenter and screen tests wherever they add behavioral coverage.

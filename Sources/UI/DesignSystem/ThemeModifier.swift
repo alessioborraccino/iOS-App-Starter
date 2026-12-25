@@ -29,6 +29,10 @@ private struct ThemeTransition: UIViewRepresentable {
 }
 
 extension View {
+    public func observingTheme(_ theme: Theme) -> some View {
+        modifier(ThemeModifier(theme: theme))
+    }
+
     /// Keeps a capsule-shaped control visible while the previous window appearance fades out.
     public func excludeCapsuleFromThemeTransition() -> some View {
         background { ThemeTransitionExclusion().allowsHitTesting(false) }

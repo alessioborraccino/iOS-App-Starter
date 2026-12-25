@@ -3,7 +3,7 @@
     import Foundation
 
     private let usage = """
-        swift run GenerateScene <Scene> --module <Module> [--package <path>] [--style simple|medium|full] [--dry-run] [--json]
+        swift run GenerateScene <Scene> --module <Module> [--package <path>] [--style simple|medium|full|detail] [--dry-run] [--json]
         Generate a SwiftUI scene and tests in existing SwiftPM targets. The package defaults to the current directory.
         """
 
@@ -42,7 +42,7 @@
                 throw Failure("Supply --module with a Swift module name.\n\(usage)")
             }
             style = values["--style"] ?? "full"
-            guard ["simple", "medium", "full"].contains(style) else { throw Failure(usage) }
+            guard ["simple", "medium", "full", "detail"].contains(style) else { throw Failure(usage) }
             scene = name
             module = target
             package = URL(fileURLWithPath: values["--package"] ?? ".", isDirectory: true).standardizedFileURL.resolvingSymlinksInPath()
@@ -70,12 +70,12 @@
         for isTestTarget in [false, true] {
             let name = options.module + (isTestTarget ? "Tests" : "")
             let type = isTestTarget ? "test" : "regular"
-            let dependency = isTestTarget ? options.module : "UI"
+            let required = isTestTarget ? [options.module] : ["Core", "UI"]
             guard let target = targets.first(where: { $0["name"] as? String == name && $0["type"] as? String == type }),
                 target["path"] == nil, target["sources"] == nil
             else { throw Failure("Expected an existing \(type) target \(name) with automatic source discovery and a standard path.") }
             let dependencies = target["dependencies"] as? [[String: [Any]]] ?? []
-            guard dependencies.contains(where: { $0.values.contains { $0.first as? String == dependency } }) else {
+            for dependency in required where !dependencies.contains(where: { $0.values.contains { $0.first as? String == dependency } }) {
                 throw Failure("\(name) must depend on \(dependency).")
             }
         }
@@ -104,13 +104,17 @@
             guard folder.resolvingSymlinksInPath().path == folder.path,
                 directory.appendingPathComponent("Scenes").resolvingSymlinksInPath().path == directory.appendingPathComponent("Scenes").path
             else { throw Failure("Refusing to follow a symlink under \(directory.path)") }
-            let template =
-                options.style == "full"
-                ? (isTestTarget ? "Scene Tests.xctemplate" : "Scene.xctemplate")
-                : options.style + (isTestTarget ? "/Tests" : "/Sources")
+            let template: String
+            switch options.style {
+                case "full", "detail":
+                    let prefix = options.style == "detail" ? "Detail " : ""
+                    template = prefix + (isTestTarget ? "Scene Tests.xctemplate" : "Scene.xctemplate")
+                default:
+                    template = options.style + (isTestTarget ? "/Tests" : "/Sources")
+            }
             let bundle = templates.appendingPathComponent(template)
             let files = try manager.contentsOfDirectory(atPath: bundle.path).filter { $0.hasSuffix(".swift") }.sorted()
-            let sourceCounts = ["simple": 1, "medium": 2, "full": 5]
+            let sourceCounts = ["simple": 1, "medium": 3, "full": 5, "detail": 5]
             guard files.count == (isTestTarget ? 1 : sourceCounts[options.style]) else { throw Failure("Incomplete template \(bundle.path)") }
             for file in files {
                 let name = file.replacingOccurrences(of: "___FILEBASENAME___", with: scene)

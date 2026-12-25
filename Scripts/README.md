@@ -4,12 +4,13 @@ Run these commands from the repository root with Xcode 27.3.
 
 | Command | Purpose |
 | --- | --- |
+| `Scripts/dev install-skills` | [Install Starter and available Xcode skills](../README.md#installing-skills-for-new-apps) with `--codex` (default), `--claude` or `--dir path`. |
 | `Scripts/dev format` | Format Starter sources, tests and tools, fix test spacing and regenerate mocks. Pass file paths to limit Swift formatting. |
 | `Scripts/dev lint` | Check Swift naming, test formatting, test conventions and mock freshness. Use `--package <path>` for one package. |
-| `Scripts/dev templates` | Install the Xcode file templates for this checkout. |
-| `Scripts/dev test` | Run all tooling integration tests. Append `naming`, `audit`, `scene` or `app` for one suite. |
+| `Scripts/dev templates` | Link the Scene and Detail Scene Xcode templates and their matching test templates. |
+| `Scripts/dev test` | Run all tooling integration tests. Append `skills`, `naming`, `audit`, `scene` or `app` for one suite. |
 | `swift run GenerateMocks` | Regenerate mocks for Starter and Pokédex. |
-| `swift run GenerateScene` | [Generate a scene](../README.md) from the shared templates. |
+| `swift run GenerateScene` | [Generate a scene](../README.md#creating-a-swiftui-scene) with simple, medium, full or detail style. |
 
 Run `Scripts/dev test naming` to exercise the SwiftSyntax naming rules. The default lint command checks Starter, Pokédex, templates, tools and tests. Package mode checks that package’s Sources and Tests.
 

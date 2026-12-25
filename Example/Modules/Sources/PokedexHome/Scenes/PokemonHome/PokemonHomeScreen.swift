@@ -1,54 +1,42 @@
 import PokedexCore
 import PokedexUI
-import SwiftData
 import SwiftUI
 import UI
 
-struct PokemonHomeScreen: View {
+package struct PokemonHomeScreen: View {
     typealias Context = ViewContext<PokemonHomeViewModel, any PokemonHomeInteracting>
     @State private var viewContext = PokemonHomeConfigurator.context
-    @Query(sort: \PokemonBookmark.savedAt, order: .reverse) private var bookmarks: [PokemonBookmark]
     let searchButtonTapped: () -> Void
     let pokemonSelected: (Pokemon.Summary) -> Void
 
-    var body: some View {
+    package var body: some View {
         let interactor = viewContext.interactor
         let viewModel = viewContext.viewModel
-        let missingBookmarks = interactor.bookmarksNeedingMetadata(in: bookmarks)
-        ContentView(
-            viewModel: viewModel,
-            bookmarks: bookmarks,
-            searchButtonTapped: searchButtonTapped,
-            pokemonSelected: pokemonSelected,
-            retryButtonTapped: interactor.retryButtonTapped
-        )
-        .task(id: bookmarks.isEmpty) {
-            if !bookmarks.isEmpty { await interactor.viewAppeared() }
-        }
-        .task(id: Lookup(ids: missingBookmarks.map(\.identifier), retryCount: interactor.retryCount)) {
-            await interactor.bookmarksNeedingMetadataChanged(missingBookmarks)
-        }
-    }
-
-    private struct Lookup: Equatable {
-        let ids: [Pokemon.Identifier]
-        let retryCount: Int
+        ContentView(context: viewContext, searchButtonTapped: searchButtonTapped, pokemonSelected: pokemonSelected)
+            .task(id: viewModel.observationAttempt) { await interactor.observeBookmarks() }
+            .task(id: viewModel.bookmarks.isEmpty) {
+                if !viewModel.bookmarks.isEmpty { await interactor.viewAppeared() }
+            }
+            .task(id: viewModel.lookup) {
+                await interactor.bookmarksNeedingMetadataChanged(viewModel.lookup.ids)
+            }
     }
 }
 
 extension PokemonHomeScreen {
     fileprivate struct ContentView: View {
         @Environment(\.locale) private var locale
-        let viewModel: PokemonHomeViewModel
-        let bookmarks: [PokemonBookmark]
+        let context: Context
         let searchButtonTapped: () -> Void
         let pokemonSelected: (Pokemon.Summary) -> Void
-        let retryButtonTapped: () -> Void
         private let palette = ColorPalette()
 
         var body: some View {
+            let viewModel = context.viewModel
             Group {
-                if bookmarks.isEmpty {
+                if viewModel.observationFailed {
+                    LoadFailureView { viewModel.observationAttempt += 1 }
+                } else if viewModel.bookmarks.isEmpty {
                     ContentUnavailableView {
                         Label {
                             Text(.emptyCollection)
@@ -64,10 +52,10 @@ extension PokemonHomeScreen {
                             .buttonStyle(.borderedProminent)
                     }
                 } else {
-                    PokemonCollectionView(viewModel: .init(bookmarks: bookmarks, types: viewModel.types, locale: locale), pokemonSelected: pokemonSelected)
+                    PokemonCollectionView(viewModel: .init(bookmarks: viewModel.bookmarks, types: viewModel.types, locale: locale), pokemonSelected: pokemonSelected)
                         .safeAreaInset(edge: .bottom) {
                             if viewModel.loadFailed {
-                                Button(.retryTypes) { retryButtonTapped() }
+                                Button(.retryTypes) { context.interactor.retryButtonTapped() }
                                     .buttonStyle(.borderedProminent)
                             }
                         }
@@ -83,11 +71,9 @@ extension PokemonHomeScreen {
     #Preview("Home") {
         NavigationStack {
             PokemonHomeScreen.ContentView(
-                viewModel: PokemonHomeViewModel(),
-                bookmarks: [],
+                context: PokemonHomeConfigurator.context,
                 searchButtonTapped: {},
-                pokemonSelected: { _ in },
-                retryButtonTapped: {}
+                pokemonSelected: { _ in }
             )
         }
     }

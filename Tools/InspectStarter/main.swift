@@ -92,9 +92,9 @@
             }
             if node.name.text.hasSuffix("Service") {
                 record(node, "service", node.name.text)
-                if node.inheritanceClause?.inheritedTypes.contains(where: { $0.type.trimmedDescription == "Sendable" }) == true {
-                    record(node, "sendable", node.name.text)
-                }
+            }
+            if node.inheritanceClause?.inheritedTypes.contains(where: { ["Sendable", "Swift.Sendable"].contains($0.type.trimmedDescription) }) == true {
+                record(node, "sendable", node.name.text)
             }
             return .visitChildren
         }

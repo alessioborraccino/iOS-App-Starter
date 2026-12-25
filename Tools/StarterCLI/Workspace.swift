@@ -8,7 +8,7 @@
         let shouldSkipRoute = command == "add-feature" && args.hasFlag("--no-route")
         let isMinimal = command == "export" && args.hasFlag("--minimal")
         let style = command == "export" ? "full" : try args.option("--style") ?? "full"
-        try require(["full", "medium", "simple"].contains(style), "Invalid style.")
+        try require(["full", "medium", "simple"].contains(style) || (command == "add-feature" && style == "detail"), "Invalid style.")
         let values = try args.positional(2)
         if command == "create" {
             let app = try identifier(values[0])
@@ -81,6 +81,7 @@
         try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.child("Scripts/verify").path)
         let configuration: Object = ["id": configurationID(bundle).uuidString, "name": "Default", "options": Object()]
         try root.child("Modules/\(app).xctestplan").writeJSON(["configurations": [configuration], "version": 1, "defaultOptions": Object(), "testTargets": [Object]()])
+        try root.child("CLAUDE.md").write("@AGENTS.md\n")
         try launchAssets(root.child(app))
         try root.child(".gitignore").write(".build/\nxcuserdata/\n.DS_Store\n")
         try starter.child(".swift-format").copy(to: root.child(".swift-format"))

@@ -38,6 +38,10 @@ private struct LanguageTransition: UIViewRepresentable {
 }
 
 extension View {
+    public func observingLanguage(_ locale: Locale?) -> some View {
+        modifier(LanguageModifier(locale: locale))
+    }
+
     /// Resolves the title again when the language changes while the screen is visible.
     public func localizedNavigationTitle(_ title: LocalizedStringResource) -> some View {
         modifier(LocalizedNavigationTitle(title: title))

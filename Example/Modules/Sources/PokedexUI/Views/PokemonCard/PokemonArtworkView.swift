@@ -11,7 +11,7 @@ package struct PokemonArtworkView: View {
     }
 
     package var body: some View {
-        RemoteImageView(url: url, fallbackURL: fallback, placeholderInset: 10, imageModifier: ArtworkStyle())
+        RemoteImageView(url: url, fallbackURL: fallback, placeholderInset: 10, imageModifier: .pokemonArtwork)
             .background {
                 Rectangle()
                     .fill(.ultraThinMaterial)
@@ -25,7 +25,7 @@ package struct PokemonArtworkView: View {
             }
     }
 
-    private struct ArtworkStyle: ViewModifier {
+    fileprivate struct ArtworkStyle: ViewModifier {
         @Environment(\.colorScheme) private var scheme
 
         func body(content: Content) -> some View {
@@ -38,4 +38,8 @@ package struct PokemonArtworkView: View {
                 .shadow(color: .black.opacity(0.14), radius: 4, y: 5)
         }
     }
+}
+
+private extension ViewModifier where Self == PokemonArtworkView.ArtworkStyle {
+    static var pokemonArtwork: Self { Self() }
 }

@@ -79,7 +79,9 @@
                 case "view" where components.contains(value): fail("ui.duplicate", "Reuse UI.\(value) or give the domain-specific view a distinct name.")
                 case "reference" where value == "URLSession": fail("network.transport", "Use Starter Networking or a registered URLDataLoader.")
                 case "shared", "reference":
-                    if isScene && (fact.kind == "shared" || value == "HTTPRepository" || (value == "Injected" && !path.hasSuffix("ViewModel.swift"))) {
+                    guard isScene else { break }
+                    let allowsInjection = path.hasSuffix("ViewModel.swift") && !root.child(String(path.dropLast("ViewModel.swift".count)) + "Interactor.swift").exists
+                    if fact.kind == "shared" || value == "HTTPRepository" || (value == "Injected" && !allowsInjection) {
                         fail("scene.dependency", "Move \(value) to the interactor or composition layer.")
                     }
                 case "mutable": fail("repository.state", "Move mutable state out of \(value).")
@@ -91,8 +93,9 @@
                         fail(fact.kind + ".tests", "Add a nonempty \(value)Tests suite.")
                     }
                     let registration = #"\bDependency\s*<\s*(?:any\s+)?"# + NSRegularExpression.escapedPattern(for: value) + #"\s*>"#
+                    if module["sendable"]?.contains(value) != true { fail(fact.kind + ".sendable", "Declare \(value) Sendable.") }
+                    if module["generated"]?.contains(value + "Mock") != true { fail(fact.kind + ".mock", "Mark \(value) with /// @mocked and regenerate mocks.") }
                     if isService {
-                        if module["sendable"]?.contains(value) != true { fail("service.sendable", "Declare \(value) Sendable.") }
                         if module["serviceActor"]?.contains(value) != true { fail("service.actor", "Implement \(value) with an actor.") }
                         let hasRepository = module["serviceInput", default: []]
                             .contains { input in
@@ -104,7 +107,6 @@
                         if !module["cached", default: []].contains(where: { $0.range(of: "^" + registration + "$", options: .regularExpression) != nil }) {
                             fail("service.di", "Register \(value) using dependency(scope: .cached).")
                         }
-                        if module["generated"]?.contains(value + "Mock") != true { fail("service.mock", "Mark \(value) with /// @mocked and regenerate mocks.") }
                     } else if !module["registration", default: []].contains(where: { $0.range(of: registration, options: .regularExpression) != nil }) {
                         fail("repository.di", "Register \(value) on DIContainer in \(name).")
                     }
@@ -118,11 +120,18 @@
             for scene in try directory.children() where scene.hasDirectoryPath && !scene.lastPathComponent.hasPrefix(".") {
                 counts["scenes", default: 0] += 1
                 let name = scene.lastPathComponent
-                let roles = ["Interactor", "Presenter", "Configurator"]
-                let isFull = roles.contains { scene.child(name + $0 + ".swift").exists }
-                let model = scene.child(name + "ViewModel.swift").exists
-                let required = ["Screen"] + (isFull ? ["ViewModel"] + roles : model ? ["ViewModel"] : [])
-                for role in required {
+                func hasRole(_ role: String) -> Bool {
+                    scene.child(name + role + ".swift").exists
+                }
+
+                let model = hasRole("ViewModel")
+                let configurator = hasRole("Configurator")
+                let isFull = hasRole("Interactor") || hasRole("Presenter") || (configurator && !model)
+                var requiredRoles = ["Screen"]
+                if model || isFull { requiredRoles.append("ViewModel") }
+                if configurator || isFull { requiredRoles.append("Configurator") }
+                if isFull { requiredRoles += ["Interactor", "Presenter"] }
+                for role in requiredRoles {
                     let subject = name + role
                     let file = scene.child(subject + ".swift").relative(to: root)
                     let types = declarations[file, default: []]

@@ -14,12 +14,12 @@ Open [Pokedex.xcworkspace](Pokedex.xcworkspace) in Xcode 27.3. Select the **Poke
 
 ## Code walkthrough
 
-The app entry point in [PokedexApp.swift](Pokedex/PokedexApp.swift) opens [RootView](Modules/Sources/PokedexNavigation/RootView.swift). This project uses iOS App Starter. In the submission, `Packages/Starter` contains the reusable libraries. Files named `Mocks.generated.swift` are generated. The app target links one navigation product. The [Modules package](Modules/Package.swift) declares the feature dependencies.
+The app entry point in [PokedexApp.swift](Pokedex/PokedexApp.swift) displays [AppView](Modules/Sources/PokedexNavigation/AppView.swift). Its shared [AppInteractor](Modules/Sources/PokedexNavigation/AppInteractor.swift) configures image caching and opens the SwiftData store once before displaying the tabs. This project uses iOS App Starter. In the submission, `Packages/Starter` contains the reusable libraries. Files named `Mocks.generated.swift` are generated. The app target links one navigation product. The [Modules package](Modules/Package.swift) declares the feature dependencies.
 
 - [Search](Modules/Sources/PokedexSearch/Scenes/PokemonSearch) shows the event flow. The screen reports events, the interactor coordinates debounce, cancellation and pagination, and the presenter updates the observable view model. Failed pagination keeps the loaded results available for retry.
 - [Pokémon service](Modules/Sources/PokedexFeature/PokemonService.swift) combines repository responses with cached details. A page contains up to 20 results. Each batch runs up to six requests concurrently. A failed detail request leaves the name and ID visible.
 - [Navigation](Modules/Sources/PokedexNavigation/PokedexTabView.swift) keeps independent selections for Home and Search. Both reuse the same Detail screen. Wider layouts can show both panes.
-- [Settings](Modules/Sources/PokedexSettings/Scenes/PokemonSettings/PokemonSettingsScreen.swift) binds the pickers directly to stored preferences. English, German and Italian are supported.
+- [Settings](Modules/Sources/PokedexSettings/Scenes/PokemonSettings/PokemonSettingsScreen.swift) binds both pickers to [PokemonSettingsViewModel](Modules/Sources/PokedexSettings/Scenes/PokemonSettings/PokemonSettingsViewModel.swift), which loads and saves preferences. English, German and Italian are supported.
 
 ## Tradeoffs
 

@@ -11,11 +11,18 @@ When working in a development export, prefer its bundled skills and use the app�
 
 Choose the smallest style that fits. Pass `--style` explicitly to `create`, `add-feature` or `GenerateScene`. The CLI keeps `full` as the compatibility default.
 
-- `simple` uses a screen for static content, bindings or preferences. Settings is the example.
-- `medium` uses a screen and observable view model for local state, validation or actions. Keep the model in `@State` and use `@ObservationIgnored @Injected` for services.
+- `simple` uses a screen for static content, bindings or preferences.
+- `medium` uses a screen and observable view model for local state, validation or actions. The template generates a separate configurator file, as in Pokédex Settings. Keep the model in `@State` and use `@ObservationIgnored @Injected` for services.
 - `full` adds a configurator, interactor protocol and implementation, and presenter for complex loading, cancellation, pagination or mapping. Search is the example. Keep `@Injected` in the interactor.
+- Use `--style detail` with `add-feature` or `GenerateScene` for a destination owned by navigation. Keep `create` on simple, medium or full. Replace the sample integer ID with the domain ID or pass a summary to the interactor and its stable ID to the view model.
 
-For full scenes, name interactor methods after user or lifecycle events, such as `retryButtonTapped()` and `paginationFooterAppeared()`. Keep a distinct method for every event even when several forward to the same private operation. Views report events, interactors decide what to do, presenters update display state, and views render that state.
+A standalone full screen owns `@State private var viewContext = FeatureConfigurator.context`. The configurator returns a fresh context for each screen. For a detail screen, navigation stores `FeatureScreen.Context?` as the selection. Call `makeContext(for:)` on selection and `makeScreen(_:)` with that existing context in the destination. The screen receives `let viewContext: Context`. Keep separate selections per tab and clear only the dismissed one. Use the navigation view model for coordinated routes. Avoid a second selection ID, route wrapper or rebuilding the context in `body`.
+
+The detail view model exposes an immutable, nonisolated `id`. When the model is identifiable, `ViewContext` uses that ID for identity, equality and hashing. Two independent contexts can compare equal. Check their model and interactor references when testing ownership. Use local `@Bindable` only for controls that need bindings.
+
+Keep initializers limited to storing inputs and dependencies. Restore preferences or run one-time setup in a guarded `viewLoaded()`. Use `viewAppeared()` for work that should repeat. Send parameterless events when the interactor already owns the selected input. Start asynchronous work in SwiftUI tasks and handle cancellation before publishing results.
+
+For full and detail scenes, name interactor methods after user or lifecycle events, such as `retryButtonTapped()` and `paginationFooterAppeared()`. Keep a distinct method for every event even when several forward to the same private operation. Views report events, interactors decide what to do, presenters update display state, and views render that state.
 
 Replace the sample and its test together. Test one observable behavior per case. Add separate presenter tests only for meaningful formatting or state decisions.
 
@@ -35,6 +42,18 @@ Home displays a localized greeting. For a scaffold request, keep it. For a produ
 
 The generated AppIcon.icon is editable in Icon Composer. Keep the three SVG layers separate when rebranding. The generator combines the original layers into LaunchMark once. When changing branding later, update LaunchMark and the light and dark LaunchBackground colors in Assets.xcassets too. Configuration/Launch.plist defines the native launch screen. Keep launch independent of SwiftUI state and avoid artificial delays.
 
+For app-wide setup, keep the app target thin. Share one main-actor app context across windows and guard `AppInteractor.viewLoaded()` against repeated appearances, including after failure. Configure cache policy before resolving the cache. Open storage through a cached `ThrowingDependency<ModelContainer, any Error>` and pass the resolved container directly to its consumer. Present loading, ready and storage failure explicitly. Preserve the native launch artwork until ready, then apply any app-specific reveal. Keep per-window navigation and animation state separate.
+
+Expose view modifiers through `View` extensions. Apply `.observingTheme(theme)` and `.observingLanguage(language.locale)` at the appropriate root. Keep branded modifiers such as Pokédex’s `.withPokeballReveal()` in the app.
+
+## Plan a product feature
+
+Trace one user action from the route through display state, data access and failure recovery before adding modules. The generator creates a starting screen. Replace sample actions, IDs and assertions together. Use the [feature skill](../ios-starter-feature/SKILL.md) for UI and the [testing skill](../ios-starter-testing/SKILL.md) for behavioral coverage.
+
+When multiple features share data, follow the dependency direction in Example/Modules/Package.swift. Put shared domain types, storage and registrations in an app-owned core target. Put reusable domain views in an app-owned UI target. Keep features independent by passing selection and navigation callbacks through configurators. Navigation imports and composes features. Avoid exposing concrete repositories or storage records across modules. Keep code used by only one feature local.
+
+For app preferences, inject an isolated defaults store, restore settings once and propagate changes at the root. Verify that changing language or theme preserves navigation and updates visible content. Check storage failures, offline relaunch and cache scope when applicable. Development exports contain the skills and tools but omit Example, so use the generated guide and these conventions there.
+
 ## Extend the app
 
 For feature UI follow [Starter feature views](../ios-starter-feature/SKILL.md). For API clients follow [stateless repositories](../ios-starter-repository/SKILL.md). For shared caching or data orchestration, follow the [service skill](../ios-starter-service/SKILL.md). Check Starter products before introducing equivalent app code.
@@ -43,7 +62,9 @@ For feature UI follow [Starter feature views](../ios-starter-feature/SKILL.md). 
 "$SKILL/scripts/starter" add-feature "$APP" Reports --style full
 ```
 
-This adds MyAppReports, its tests, a package-scoped DIContainer screen factory, a navigation link and a parallel test plan entry. Preserve the feature insertion comments in Package.swift and RootView.swift. For a custom navigation root such as Pokédex, pass --no-route to add-feature, then import the new module and wire its screen into the existing navigation where the requested interaction belongs. Verify the route. If markers are missing, inspect the existing structure and integrate manually without replacing custom code.
+This adds MyAppReports, its tests, a package-scoped configuring protocol registered on DIContainer with a concrete screen return type, a navigation link and a parallel test plan entry. Preserve the feature insertion comments in Package.swift and RootView.swift. For a custom navigation root such as Pokédex, pass --no-route to add-feature, then import the new module and wire its screen into the existing navigation where the requested interaction belongs. Verify the route. If markers are missing, inspect the existing structure and integrate manually without replacing custom code.
+
+For a selected item, run `"$SKILL/scripts/starter" add-feature "$APP" ReportDetail --style detail`. Generated navigation holds a separate optional context for each destination. Replace the sample button and ID 1 with the real selection. Older roots without the feature properties and destinations markers require `--no-route` and manual wiring.
 
 For another scene inside an existing feature, run the following from Starter with an absolute APP path.
 
@@ -52,11 +73,11 @@ swift run GenerateScene Summary --style medium --module MyAppReports --package "
 swift run GenerateScene Summary --style medium --module MyAppReports --package "$APP/Modules"
 ```
 
-Wire its factory and route, localize visible strings in the owning target, and test the behavior. Use Starter UI components before adding app-owned components. Keep services in the owning module and resolve them through Core. Mark protocols needing mocks with `/// @mocked`. Use generated handlers and call counts. Follow the generated Swift Testing suite, sentence and spacing conventions.
+Inject `@Injected(\.configureSummary) private var summaryConfigurator: any SummaryConfiguring` in navigation and call `summaryConfigurator.makeScreen()` for a standalone route, localize visible strings in the owning target, and test the behavior. Use Starter UI components before adding app-owned components. Keep services in the owning module and resolve them through Core. Mark protocols needing mocks with `/// @mocked`. Use generated handlers and call counts. Follow the generated Swift Testing suite, sentence and spacing conventions.
 
 ## Verify
 
-Run from Starter. Set DESTINATION to override the default iPhone 18 Pro simulator on iOS 27.3. Keep parallel tests enabled.
+Run from Starter. Set DESTINATION to override the default iPhone 18 Pro simulator on iOS 27.3. Keep parallel tests enabled within each package. Run Starter first and wait for it to finish before starting Pokédex when both plans apply.
 
 ```sh
 swift run GenerateMocks --package "$APP/Modules"

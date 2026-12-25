@@ -74,7 +74,8 @@ func introduceViolations(_ package: URL) throws {
         """,
         "BadMock.swift": "struct BadMock {}",
         "BrokenService.swift": "protocol BrokenService {}",
-        "Scenes/Home/HomeScreen.swift": "\nlet container = DIContainer.shared\n",
+        "BrokenRepository.swift": "protocol BrokenRepository {}",
+        "Scenes/Home/HomeViewModel.swift": "\n@Injected(\\.productService) private var service: any ProductService\n",
         "Mocks.generated.swift": "// stale\n",
     ]
     for (name, suffix) in violations {
@@ -125,6 +126,7 @@ func verifyAudit() throws {
         "plan.disabled", "scene.role", "ui.duplicate", "network.transport", "scene.dependency",
         "mock.handwritten", "test.lint", "service.actor", "service.repository", "service.sendable",
         "service.di", "service.tests", "service.mock",
+        "repository.sendable", "repository.mock", "repository.tests", "repository.di",
     ]
     guard try check(app, rules: rules) == check(app, rules: rules) else { throw Failure("Diagnostics changed between runs.") }
     let invalid = try snapshot(app)

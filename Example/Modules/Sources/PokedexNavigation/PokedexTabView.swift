@@ -8,6 +8,11 @@ import SwiftUI
 import UI
 
 public struct PokedexTabView: View {
+    @Injected(\.pokedexHomeConfigurator) private var home: any PokedexHomeConfiguring
+    @Injected(\.pokedexSearchConfigurator) private var search: any PokedexSearchConfiguring
+    @Injected(\.pokedexSettingsConfigurator) private var settings: any PokedexSettingsConfiguring
+    @Injected(\.pokedexDetailConfigurator) private var detail: any PokedexDetailConfiguring
+
     @State private var model = PokedexTabViewModel()
 
     public init() {}
@@ -22,21 +27,21 @@ public struct PokedexTabView: View {
             Tab(.homeTitle, systemImage: "house", value: PokedexTabViewModel.Tab.home) {
                 splitView(
                     selection: $model.homeSelection,
-                    content: DIContainer.pokemonHome(searchButtonTapped: model.searchButtonTapped, pokemonSelected: model.selectHome)
+                    content: home.makeScreen(searchButtonTapped: model.searchButtonTapped, pokemonSelected: model.selectHome)
                 )
             }
             Tab(.searchTitle, systemImage: "magnifyingglass", value: PokedexTabViewModel.Tab.search) {
-                splitView(selection: $model.searchSelection, content: DIContainer.pokemonSearch(pokemonSelected: model.selectSearch))
+                splitView(selection: $model.searchSelection, content: search.makeScreen(pokemonSelected: model.selectSearch))
             }
             Tab(.settingsTitle, systemImage: "gearshape", value: PokedexTabViewModel.Tab.settings) {
-                NavigationStack { DIContainer.pokemonSettings }
+                NavigationStack { settings.makeScreen() }
             }
         }
         .tint(ColorPalette().accent)
     }
 
     private func splitView<Content: View>(
-        selection: Binding<Pokemon.Summary?>,
+        selection: Binding<PokemonDetailScreen.Context?>,
         content: Content
     ) -> some View {
         AdaptiveSplitView(
@@ -46,7 +51,7 @@ public struct PokedexTabView: View {
             collapseTitle: .showCollection,
             closeTitle: .closeDetail,
             primary: { content },
-            detail: DIContainer.pokemonDetail
+            detail: { detail.makeScreen($0) }
         )
     }
 }

@@ -7,13 +7,12 @@ struct PokemonCollectionViewModel {
     let allTitle: String
     var ids: [String] { sections.map(\.id) }
 
-    init(bookmarks: [PokemonBookmark], types: [Pokemon.ElementalType], locale: Locale = .current) {
+    init(bookmarks: [Pokemon.Summary], types: [Pokemon.ElementalType], locale: Locale = .current) {
         var resource = LocalizedStringResource.allSaved(bookmarks.count)
         resource.locale = locale
         allTitle = String(localized: resource)
         var groups: [String: [PokemonCardModel]] = [:]
-        for item in bookmarks {
-            let summary = item.summary
+        for summary in bookmarks {
             let model = PokemonCardModel(pokemon: summary)
             let slugs = Set(summary.displayTypes.map(\.slug))
             for slug in slugs.isEmpty ? [""] : slugs { groups[slug, default: []].append(model) }

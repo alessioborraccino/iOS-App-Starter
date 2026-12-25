@@ -10,10 +10,10 @@ import UITesting
 
         var identifier = ""
         let probe = LocaleProbe { identifier = $0 }
-        let host = UIHostingController(rootView: probe.modifier(LanguageModifier(locale: nil)).environment(\.locale, Locale(identifier: "de")))
+        let host = UIHostingController(rootView: probe.observingLanguage(nil).environment(\.locale, Locale(identifier: "de")))
         mount(host)
         #expect(identifier == "de")
-        host.rootView = probe.modifier(LanguageModifier(locale: Locale(identifier: "it"))).environment(\.locale, Locale(identifier: "de"))
+        host.rootView = probe.observingLanguage(Locale(identifier: "it")).environment(\.locale, Locale(identifier: "de"))
         render(host)
         #expect(identifier == "it")
     }

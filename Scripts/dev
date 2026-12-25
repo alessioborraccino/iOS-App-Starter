@@ -2,7 +2,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 usage() {
-    echo "Usage: Scripts/dev {format [files...] | lint [--package path] | templates | test [app|scene|audit|naming]}" >&2
+    echo "Usage: Scripts/dev {format [files...] | lint [--package path] | install-skills [--codex | --claude | --dir path] | templates | test [app|scene|audit|naming|skills]}" >&2
     exit 1
 }
 
@@ -10,6 +10,44 @@ command=${1:-}
 [[ $# -gt 0 ]] || usage
 shift
 case "$command" in
+    install-skills)
+        case "${1---codex}" in
+            --codex) [[ $# -le 1 ]] || usage; base="${CODEX_HOME:-$HOME/.codex}/skills" ;;
+            --claude) [[ $# == 1 ]] || usage; base="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills" ;;
+            --dir) [[ $# == 2 && -n $2 && $2 != -* ]] || usage; base=$2 ;;
+            *) usage ;;
+        esac
+        mkdir -p "$base"
+
+        install_skills() {
+            local manifest source target
+            for manifest in "$1"/*/SKILL.md; do
+                [[ -f "$manifest" ]] || continue
+                source=${manifest%/SKILL.md}
+                target="$base/${source##*/}"
+                if [[ -e "$target" || -L "$target" ]]; then
+                    echo "Keeping existing $target"
+                    continue
+                fi
+                if [[ $2 == link ]]; then
+                    ln -s "$source" "$target"
+                else
+                    cp -R "$source" "$target"
+                fi
+                echo "Installed $target"
+            done
+        }
+
+        install_skills "$root/Skills" link
+        if xcrun --find agent >/dev/null 2>&1 && xcrun agent --help 2>&1 | grep -q 'skills '; then
+            staging=$(mktemp -d)
+            trap 'rm -rf "$staging"' EXIT
+            xcrun agent skills export "$staging/export"
+            install_skills "$staging/export" copy
+        else
+            echo "Skipping Xcode skills because xcrun agent skills is unavailable."
+        fi
+        ;;
     format)
         cd "$root"
         if (( $# == 0 )); then
@@ -61,10 +99,10 @@ case "$command" in
         cd "$root"
         [[ $# -le 1 ]] || usage
         case "${1-all}" in
-            app|scene|naming) bash "Scripts/tests/$1.sh" ;;
+            app|scene|naming|skills) bash "Scripts/tests/$1.sh" ;;
             audit) swift Scripts/tests/Audit.swift ;;
             all)
-                for suite in naming audit scene app; do
+                for suite in skills naming audit scene app; do
                     Scripts/dev test "$suite"
                 done
                 ;;

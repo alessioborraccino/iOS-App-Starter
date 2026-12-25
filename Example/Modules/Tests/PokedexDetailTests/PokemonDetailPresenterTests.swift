@@ -8,7 +8,7 @@ import Testing
     @Test
     func `given a failed load, when presenting a pokemon, then measurements and number are formatted`() throws {
 
-        let viewModel = PokemonDetailViewModel()
+        let viewModel = PokemonDetailViewModel(id: .init(rawValue: 1))
         let presenter = PokemonDetailPresenter(viewModel: viewModel)
         let url = try #require(Bundle.module.url(forResource: "bulbasaur", withExtension: "json"))
         let pokemon = try JSONDecoder().decode(Pokemon.self, from: Data(contentsOf: url))

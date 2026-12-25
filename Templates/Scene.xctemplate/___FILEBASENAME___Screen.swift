@@ -1,11 +1,11 @@
 import SwiftUI
 import UI
 
-struct ___VARIABLE_productName___Screen: View {
-    typealias Context = ViewContext<___VARIABLE_productName___ViewModel, any ___VARIABLE_productName___Interactor>
+package struct ___VARIABLE_productName___Screen: View {
+    typealias Context = ViewContext<___VARIABLE_productName___ViewModel, any ___VARIABLE_productName___Interacting>
     @State private var viewContext = ___VARIABLE_productName___Configurator.context
 
-    var body: some View {
+    package var body: some View {
         let interactor = viewContext.interactor
         ContentView(viewModel: viewContext.viewModel)
             .onAppear { interactor.viewAppeared() }
