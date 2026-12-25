@@ -32,8 +32,6 @@ jobs:
 
   pokedex:
     name: Pokedex
-    needs: starter
-    if: ${{ !cancelled() }}
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
