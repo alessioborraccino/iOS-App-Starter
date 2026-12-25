@@ -61,7 +61,7 @@
                     try run(["xcrun", "swift", "format", "format", "--in-place", "--configuration", starter.child(".swift-format").path, output.path])
                 }
                 try validateTargets(PackageGraph.load(stage))
-                try swiftTool("GenerateMocks", ["--package", stage.path])
+                try generateMocks(in: stage)
                 var outputs = paths.map { $0.0 } + [source.child("Mocks.generated.swift")]
                 if original != updated { outputs.append(manifest) }
                 for file in outputs { print(file.path) }

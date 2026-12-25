@@ -85,7 +85,7 @@
         let diagnostics: String
     }
 
-    func execute(_ arguments: [String], in directory: URL, input: Data? = nil, shouldStream: Bool = false) throws -> ResultOutput {
+    func execute(_ arguments: [String], in directory: URL, shouldStream: Bool = false) throws -> ResultOutput {
         try files.temporaryDirectory.temporary { temp in
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
@@ -105,11 +105,6 @@
                 process.standardOutput = try FileHandle(forWritingTo: stdout)
                 process.standardError = try FileHandle(forWritingTo: stderr)
             }
-            if let input {
-                let file = temp.child("input")
-                try input.write(to: file)
-                process.standardInput = try FileHandle(forReadingFrom: file)
-            }
             try process.run()
             process.waitUntilExit()
             return try ResultOutput(status: process.terminationStatus, output: shouldStream ? "" : stdout.read(), diagnostics: shouldStream ? "" : stderr.read())
@@ -117,15 +112,10 @@
     }
 
     @discardableResult
-    func run(_ arguments: [String], in directory: URL = starter, input: Data? = nil, shouldStream: Bool = false) throws -> String {
-        let result = try execute(arguments, in: directory, input: input, shouldStream: shouldStream)
+    func run(_ arguments: [String], in directory: URL = starter, shouldStream: Bool = false) throws -> String {
+        let result = try execute(arguments, in: directory, shouldStream: shouldStream)
         try require(result.status == 0, "\(arguments.joined(separator:" ")) failed\n\(result.output)\(result.diagnostics)")
         return result.output
-    }
-
-    @discardableResult
-    func swiftTool(_ name: String, _ arguments: [String], in directory: URL = starter, input: Data? = nil) throws -> String {
-        try run(["swift", "run", "--quiet", "--package-path", starter.path, name] + arguments, in: directory, input: input)
     }
 
     func verifyGeneration(_ root: URL) throws {

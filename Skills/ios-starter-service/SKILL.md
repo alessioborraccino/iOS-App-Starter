@@ -45,7 +45,7 @@ For independent keyed lookups, use structured concurrency when useful. Preserve 
 The generator runs [the audit](../ios-starter-audit/SKILL.md) on writes. After manual edits, run these from Starter.
 
 ```sh
-swift run GenerateMocks --package "$APP/Modules"
+swift run StarterCLI generate mocks --package "$APP/Modules"
 Skills/ios-starter-audit/scripts/audit "$APP"
 "$APP/Scripts/verify"
 ```

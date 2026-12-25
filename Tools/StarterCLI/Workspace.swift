@@ -6,7 +6,7 @@
         var args = arguments
         let bundle = command == "create" ? try args.option("--bundle-id") : nil
         let shouldSkipRoute = command == "add-feature" && args.hasFlag("--no-route")
-        let isMinimal = command == "export" && args.hasFlag("--minimal")
+        let isSubmission = command == "export" && (args.hasFlag("--submission") || args.hasFlag("--minimal"))
         let style = command == "export" ? "full" : try args.option("--style") ?? "full"
         try require(["full", "medium", "simple"].contains(style) || (command == "add-feature" && style == "detail"), "Invalid style.")
         let values = try args.positional(2)
@@ -29,7 +29,7 @@
             let app = try identifier(Plan.file(in: root.child("Modules")).deletingPathExtension().lastPathComponent)
             if command == "export" {
                 let output = URL(fileURLWithPath: values[1]).standardizedFileURL
-                try Submission(root: root, app: app, isMinimal: isMinimal).export(to: output)
+                try Submission(root: root, app: app, isSubmission: isSubmission).export(to: output)
                 print(output.path)
             } else {
                 try Feature(root: root, app: app, name: identifier(values[1]), style: style).generate(shouldSkipRoute: shouldSkipRoute)

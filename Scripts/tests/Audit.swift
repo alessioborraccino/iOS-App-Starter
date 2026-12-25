@@ -97,7 +97,7 @@ func verifyAudit() throws {
     let module = ["--module", "SampleHome"]
     func scene(_ name: String) -> [String] {
 
-        ["swift", "run", "GenerateScene", name] + module + ["--package", package.path, "--json"]
+        ["swift", "run", "StarterCLI", "generate", "scene", name] + module + ["--package", package.path, "--json"]
     }
     func addRepository(_ name: String) -> [String] {
 

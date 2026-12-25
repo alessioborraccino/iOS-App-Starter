@@ -38,7 +38,7 @@ Give each protocol one Swift Testing @Suite named after the protocol with a Test
 Use only generated mocks. Mark missing protocols with `/// @mocked` in the owning production module. Run the following from the app root with STARTER and APP set. Extend the generator for unsupported signatures. Keep generated mocks behind `#if DEBUG || TESTING` and conditional compilation out of tests.
 
 ```sh
-swift run --package-path "$STARTER" GenerateMocks --package "$APP/Modules"
+swift run --package-path "$STARTER" StarterCLI generate mocks --package "$APP/Modules"
 ```
 
 For example, adapt the following test to an existing generated Item service suite.

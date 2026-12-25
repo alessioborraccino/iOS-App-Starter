@@ -1,6 +1,6 @@
 ---
 name: ios-app-starter
-description: Use when asked to start or build an iOS or SwiftUI app from iOS App Starter, create an iOS take-home challenge, add a feature or scene, or export a self-contained development or minimal submission for review.
+description: Use when asked to start or build an iOS or SwiftUI app from iOS App Starter, create an iOS take-home challenge, add a feature or scene, or export a self-contained development copy or reviewer submission.
 ---
 
 Use the directory containing this file as SKILL. Resolve symlinks first. STARTER is two directories above SKILL. Run only on trusted local Swift packages because SwiftPM evaluates manifests. Use Xcode 27.3 and Swift 6.4.
@@ -9,12 +9,12 @@ Use the directory containing this file as SKILL. Resolve symlinks first. STARTER
 
 When working in a development export, prefer its bundled skills and use the app’s Packages/Starter as STARTER, even if a global copy is installed. Otherwise use this checkout directly. For a take-home, check the assignment rules, build the requested behavior, verify it, and export a separate reviewer copy unless the user only wants a scaffold or working project. Keep the editable app connected to Starter.
 
-Choose the smallest style that fits. Pass `--style` explicitly to `create`, `add-feature` or `GenerateScene`. The CLI keeps `full` as the compatibility default.
+Choose the smallest style that fits. Pass `--style` explicitly to `create app`, `generate feature` or `generate scene`. The CLI keeps `full` as the compatibility default.
 
 - `simple` uses a screen for static content, bindings or preferences.
 - `medium` uses a screen and observable view model for local state, validation or actions. The template generates a separate configurator file, as in Pokédex Settings. Keep the model in `@State` and use `@ObservationIgnored @Injected` for services.
 - `full` adds a configurator, interactor protocol and implementation, and presenter for complex loading, cancellation, pagination or mapping. Search is the example. Keep `@Injected` in the interactor.
-- Use `--style detail` with `add-feature` or `GenerateScene` for a destination owned by navigation. Keep `create` on simple, medium or full. Replace the sample integer ID with the domain ID or pass a summary to the interactor and its stable ID to the view model.
+- Use `--style detail` with `generate feature` or `generate scene` for a destination owned by navigation. Keep `create app` on simple, medium or full. Replace the sample integer ID with the domain ID or pass a summary to the interactor and its stable ID to the view model.
 
 A standalone full screen owns `@State private var viewContext = FeatureConfigurator.context`. The configurator returns a fresh context for each screen. For a detail screen, navigation stores `FeatureScreen.Context?` as the selection. Call `makeContext(for:)` on selection and `makeScreen(_:)` with that existing context in the destination. The screen receives `let viewContext: Context`. Keep separate selections per tab and clear only the dismissed one. Use the navigation view model for coordinated routes. Avoid a second selection ID, route wrapper or rebuilding the context in `body`.
 
@@ -31,7 +31,7 @@ Replace the sample and its test together. Test one observable behavior per case.
 Choose an UpperCamelCase Swift identifier and a new destination directory. Derive them from the request when clear. Use the supplied bundle identifier or disclose the org.example placeholder. Leave signing to the app owner.
 
 ```sh
-"$SKILL/scripts/starter" create MyApp "$APP" --style simple --bundle-id org.example.MyApp
+"$SKILL/scripts/starter" create app MyApp "$APP" --style simple --bundle-id org.example.MyApp
 ```
 
 Read the generated AGENTS.md at the app root. Preserve local additions on subsequent edits. Open MyApp.xcworkspace. Keep the app target thin. Modules owns navigation and feature targets. The manifest references the local Starter checkout by relative path. Update that path if either directory moves independently.
@@ -65,18 +65,18 @@ For app preferences, inject an isolated defaults store, restore settings once an
 For feature UI follow [Starter feature views](../ios-starter-feature/SKILL.md). For API clients follow [stateless repositories](../ios-starter-repository/SKILL.md). For shared caching or data orchestration, follow the [service skill](../ios-starter-service/SKILL.md). Check Starter products before introducing equivalent app code.
 
 ```sh
-"$SKILL/scripts/starter" add-feature "$APP" Reports --style full
+"$SKILL/scripts/starter" generate feature "$APP" Reports --style full
 ```
 
-This adds MyAppReports, its tests, a package-scoped configuring protocol registered on DIContainer with a concrete screen return type, a navigation link and a parallel test plan entry. Preserve the feature insertion comments in Package.swift and RootView.swift. For a custom navigation root such as Pokédex, pass --no-route to add-feature, then import the new module and wire its screen into the existing navigation where the requested interaction belongs. Verify the route. If markers are missing, inspect the existing structure and integrate manually without replacing custom code.
+This adds MyAppReports, its tests, a package-scoped configuring protocol registered on DIContainer with a concrete screen return type, a navigation link and a parallel test plan entry. Preserve the feature insertion comments in Package.swift and RootView.swift. For a custom navigation root such as Pokédex, pass --no-route to generate feature, then import the new module and wire its screen into the existing navigation where the requested interaction belongs. Verify the route. If markers are missing, inspect the existing structure and integrate manually without replacing custom code.
 
-For a selected item, run `"$SKILL/scripts/starter" add-feature "$APP" ReportDetail --style detail`. Generated navigation holds a separate optional context for each destination. Replace the sample button and ID 1 with the real selection. Older roots without the feature properties and destinations markers require `--no-route` and manual wiring.
+For a selected item, run `"$SKILL/scripts/starter" generate feature "$APP" ReportDetail --style detail`. Generated navigation holds a separate optional context for each destination. Replace the sample button and ID 1 with the real selection. Older roots without the feature properties and destinations markers require `--no-route` and manual wiring.
 
 For another scene inside an existing feature, run the following from Starter with an absolute APP path.
 
 ```sh
-swift run GenerateScene Summary --style medium --module MyAppReports --package "$APP/Modules" --dry-run --json
-swift run GenerateScene Summary --style medium --module MyAppReports --package "$APP/Modules"
+swift run StarterCLI generate scene Summary --style medium --module MyAppReports --package "$APP/Modules" --dry-run --json
+swift run StarterCLI generate scene Summary --style medium --module MyAppReports --package "$APP/Modules"
 ```
 
 Inject `@Injected(\.configureSummary) private var summaryConfigurator: any SummaryConfiguring` in navigation and call `summaryConfigurator.makeScreen()` for a standalone route, localize visible strings in the owning target, and test the behavior. Use Starter UI components before adding app-owned components. Keep services in the owning module and resolve them through Core. Mark protocols needing mocks with `/// @mocked`. Use generated handlers and call counts. Follow the generated Swift Testing suite, sentence and spacing conventions.
@@ -86,7 +86,7 @@ Inject `@Injected(\.configureSummary) private var summaryConfigurator: any Summa
 Run from Starter. Set DESTINATION to override the default iPhone 18 Pro simulator on iOS 27.2. Keep parallel tests enabled within each package. Run Starter first and wait for it to finish before starting Pokédex when both plans apply.
 
 ```sh
-swift run GenerateMocks --package "$APP/Modules"
+swift run StarterCLI generate mocks --package "$APP/Modules"
 Scripts/dev lint --package "$APP/Modules"
 "$APP/Scripts/verify"
 ```
@@ -103,7 +103,7 @@ Use [Starter testing](../ios-starter-testing/SKILL.md) for test design, generate
 
 ## Export a take-home submission
 
-Default to the development export. It includes local Codex skill entries, AGENTS.md, templates, generators and the audit. Use --minimal only when the user requests a lean submission, an app without development tooling, or both versions. For both, create separate sibling destinations. Never remove the reusable foundation disclosure.
+Default to development for continued work. This copy includes StarterCLI, templates, skills, agent instructions and the audit. For a final handoff or a project without AI tooling, use `--submission`. This removes Starter’s development instructions, generator markers and unused optional libraries while retaining tests and generated mocks. Preserve attribution and required AI-use disclosures. If both copies are requested, use separate sibling destinations.
 
 Choose a new sibling directory for REVIEW. Write the assignment summary, assumptions, tradeoffs and reviewer instructions in the original app README. Check that the selected app folders contain no credentials, personal files or development-only fixtures. Preserve the reusable Starter disclosure. The export includes app sources, tests, workspace, configuration, local Starter libraries and a standalone verification script. SwiftPM still resolves external dependencies online.
 
@@ -112,6 +112,6 @@ Choose a new sibling directory for REVIEW. Write the assignment summary, assumpt
 "$REVIEW/Scripts/verify"
 ```
 
-For a minimal copy, use `"$SKILL/scripts/starter" export "$APP" "$REVIEW" --minimal`. Run its Scripts/verify too. If the user asks for an archive, include hidden directories such as `.agents` and `Modules/.swiftpm` and preserve script permissions. Archive the pristine copy before verifying a separate extraction so build artifacts stay out of the submission.
+For a submission, use `"$SKILL/scripts/starter" export "$APP" "$REVIEW" --submission`. Run its Scripts/verify too. If the user asks for an archive, include hidden directories such as `Modules/.swiftpm` and, for development copies, `.agents` and preserve script permissions. Archive the pristine copy before verifying a separate extraction so build artifacts stay out of the submission.
 
 Inspect the exported README and workspace. Report the output path and verification results. Keep custom resources or scripts outside the standard generated folders under review and include them explicitly if required. Do not send or publish the submission.

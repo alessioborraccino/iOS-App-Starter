@@ -2,16 +2,6 @@
     import Darwin
     import Foundation
 
-    private let usage = """
-        swift run GenerateScene <Scene> --module <Module> [--package <path>] [--style simple|medium|full|detail] [--dry-run] [--json]
-        Generate a SwiftUI scene and tests in existing SwiftPM targets. The package defaults to the current directory.
-        """
-
-    private struct Failure: Error, CustomStringConvertible {
-        let description: String
-        init(_ message: String) { description = message }
-    }
-
     private struct GenerationConfiguration {
         let style: String
         let scene: String
@@ -88,9 +78,7 @@
 
     private func plan(_ options: GenerationConfiguration) throws -> [Output] {
         let manager = FileManager.default
-        let templates = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Templates")
+        let templates = starter.child("Templates")
         var outputs: [Output] = []
         for isTestTarget in [false, true] {
             let module = options.module
@@ -134,7 +122,8 @@
         return outputs
     }
 
-    private func generate(_ options: GenerationConfiguration) throws {
+    func generateScene(_ arguments: [String], isVerbose: Bool = false) throws {
+        let options = try GenerationConfiguration(arguments)
         try validateTargets(options)
         let outputs = try plan(options)
         let paths = outputs.map(\.destination.path)
@@ -159,15 +148,7 @@
                                 )
                         })
                 {
-                    let starter = URL(fileURLWithPath: #filePath)
-                        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-                    let audit = Process()
-                    audit.executableURL = starter.appendingPathComponent("Skills/ios-starter-audit/scripts/audit")
-                    audit.arguments = [app.path]
-                    audit.standardOutput = FileHandle.standardError
-                    try audit.run()
-                    audit.waitUntilExit()
-                    guard audit.terminationStatus == 0 else { throw Failure("Starter audit failed. Rolling back scene generation.") }
+                    try verifyGeneration(app)
                 }
             } catch {
                 for url in writtenFiles { try? FileManager.default.removeItem(at: url) }
@@ -175,6 +156,7 @@
                 throw error
             }
         }
+        guard isVerbose else { return }
         if options.usesJSON {
             let data = try JSONSerialization.data(withJSONObject: ["dryRun": options.isDryRun, "files": paths], options: [.sortedKeys, .withoutEscapingSlashes])
             print(String(decoding: data, as: UTF8.self))
@@ -183,13 +165,4 @@
         }
     }
 
-    do {
-        let arguments = Array(CommandLine.arguments.dropFirst())
-        if arguments == ["--help"] { print(usage) } else { try generate(GenerationConfiguration(arguments)) }
-    } catch {
-        FileHandle.standardError.write(Data("GenerateScene: \(error)\n".utf8))
-        exit(1)
-    }
-#else
-    print("Run GenerateScene on My Mac.")
 #endif

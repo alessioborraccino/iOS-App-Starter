@@ -5,8 +5,7 @@ let package = Package(
     name: "iOS-App-Starter",
     platforms: [.iOS(.v27), .macOS(.v27)],
     products: [
-        .executable(name: .generateMocks),
-        .executable(name: .generateScene),
+        .executable(name: .starterCLI),
         .library(name: .core),
         .library(name: .ui),
         .library(name: .uiTesting),
@@ -32,26 +31,7 @@ let package = Package(
         ),
     ],
     targets: [
-        .executableTarget(name: "StarterCLI", path: "Tools/StarterCLI"),
-        .executableTarget(
-            name: .generateMocks,
-            dependencies: .syntaxTools,
-            path: "Tools/GenerateMocks"
-        ),
-        .executableTarget(
-            name: "LintTests",
-            dependencies: .syntaxTools,
-            path: "Tools/LintTests"
-        ),
-        .executableTarget(
-            name: "InspectStarter",
-            dependencies: .syntaxTools,
-            path: "Tools/InspectStarter"
-        ),
-        .executableTarget(
-            name: .generateScene,
-            path: "Tools/GenerateScene"
-        ),
+        .executableTarget(name: .starterCLI, dependencies: .syntaxTools, path: "Tools/StarterCLI"),
         .target(
             name: .core,
             dependencies: [.factory],
@@ -111,8 +91,7 @@ extension Module {
     static let uiTesting = Self(rawValue: "UITesting")
     static let networking = Self(rawValue: "Networking")
     static let appLogging = Self(rawValue: "AppLogging")
-    static let generateMocks = Self(rawValue: "GenerateMocks")
-    static let generateScene = Self(rawValue: "GenerateScene")
+    static let starterCLI = Self(rawValue: "StarterCLI")
 }
 
 extension Product {

@@ -6,7 +6,8 @@
     final class TestRuleVisitor: SyntaxVisitor {
         let path: String
         let locations: SourceLocationConverter
-        var failures = 0
+        var diagnostics: [String] = []
+        var isFixing = false
         var insertions: [Int] = []
 
         init(path: String, tree: SourceFileSyntax) {
@@ -17,8 +18,7 @@
 
         func report(_ node: any SyntaxProtocol, _ message: String) {
             let line = locations.location(for: node.positionAfterSkippingLeadingTrivia).line
-            print("\(path):\(line): error: \(message)")
-            failures += 1
+            diagnostics.append("\(path):\(line): error: \(message)")
         }
 
         override func visit(_ function: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
@@ -58,32 +58,38 @@
         }
     }
 
-    let isFixing = CommandLine.arguments.dropFirst().first == "--fix"
-    let checksNames = CommandLine.arguments.dropFirst().first == "--names"
-    let paths = CommandLine.arguments.dropFirst().filter { $0 != "--fix" && $0 != "--names" }
-    let files = try (paths.isEmpty ? ["Tests"] : paths)
-        .flatMap { directory in
-            try FileManager.default.subpathsOfDirectory(atPath: directory)
-                .filter { $0.hasSuffix(".swift") }.sorted().map { directory + "/" + $0 }
+    func lint(_ paths: [String], checksNames: Bool, isFixing: Bool) throws {
+        let files = try (paths.isEmpty ? ["Tests"] : paths)
+            .flatMap { directory in
+                try FileManager.default.subpathsOfDirectory(atPath: directory)
+                    .filter { $0.hasSuffix(".swift") }.sorted().map { directory + "/" + $0 }
+            }
+        var diagnostics: [String] = []
+        for file in files {
+            let source = try String(contentsOfFile: file, encoding: .utf8)
+            let tree = Parser.parse(source: source)
+            let rules = TestRuleVisitor(path: file, tree: tree)
+            rules.isFixing = isFixing
+            if checksNames {
+                NamingVisitor(report: rules.report).walk(tree)
+            } else {
+                rules.walk(tree)
+            }
+            if !rules.insertions.isEmpty {
+                var bytes = Array(source.utf8)
+                for offset in rules.insertions.reversed() { bytes.insert(10, at: offset) }
+                try Data(bytes).write(to: URL(fileURLWithPath: file), options: .atomic)
+            }
+            diagnostics += rules.diagnostics
         }
-    var failures = 0
-    for file in files {
-        let source = try String(contentsOfFile: file, encoding: .utf8)
-        let tree = Parser.parse(source: source)
-        let rules = TestRuleVisitor(path: file, tree: tree)
-        if checksNames {
-            NamingVisitor(report: rules.report).walk(tree)
-        } else {
-            rules.walk(tree)
-        }
-        if !rules.insertions.isEmpty {
-            var bytes = Array(source.utf8)
-            for offset in rules.insertions.reversed() { bytes.insert(10, at: offset) }
-            try Data(bytes).write(to: URL(fileURLWithPath: file), options: .atomic)
-        }
-        failures += rules.failures
+        try require(diagnostics.isEmpty, diagnostics.joined(separator: "\n"))
     }
-    if failures > 0 { exit(1) }
-#else
-    print("Run LintTests on My Mac.")
+    func lintPackage(_ package: URL?) throws {
+        let tests = package.map { [$0.child("Tests").path] } ?? ["Tests", "Example/Modules/Tests"]
+        let directories = package.map { [$0.child("Sources").path] } ?? ["Sources", "Tools", "Templates", "Example/Modules/Sources", "Example/Pokedex"]
+        try run(["xcrun", "swift", "format", "lint", "--strict", "--configuration", ".swift-format", "--recursive"] + tests)
+        try lint(tests.map { URL(fileURLWithPath: $0, relativeTo: starter).path }, checksNames: false, isFixing: false)
+        try lint((directories + tests).map { URL(fileURLWithPath: $0, relativeTo: starter).path }, checksNames: true, isFixing: false)
+        try generateMocks(in: package, shouldCheck: true)
+    }
 #endif

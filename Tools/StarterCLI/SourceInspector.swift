@@ -4,7 +4,7 @@
     import SwiftSyntax
 
     // Extract facts from syntax, excluding comments and string contents.
-    struct Fact: Encodable {
+    struct Fact {
         let path: String
         let line: Int
         let kind: String
@@ -170,22 +170,16 @@
         }
     }
 
-    extension AttributeListSyntax {
-        func containsAttribute(_ name: String) -> Bool {
-            contains { $0.as(AttributeSyntax.self)?.attributeName.trimmedDescription == name }
+    func inspectSources(_ paths: [String], in root: URL) throws -> [Fact] {
+        var facts: [Fact] = []
+        let directory = URL(fileURLWithPath: root.path, isDirectory: true)
+        for path in paths.sorted() {
+            let tree = Parser.parse(source: try String(contentsOf: URL(fileURLWithPath: path, relativeTo: directory), encoding: .utf8))
+            let inspector = Inspector(path: path, tree: tree)
+            if tree.hasError { inspector.record(tree, "syntax", "Cannot parse Swift source") }
+            inspector.walk(tree)
+            facts += inspector.facts
         }
+        return facts
     }
-
-    let paths = try JSONDecoder().decode([String].self, from: FileHandle.standardInput.readDataToEndOfFile())
-    var facts: [Fact] = []
-    for path in paths {
-        let tree = Parser.parse(source: try String(contentsOfFile: path, encoding: .utf8))
-        let inspector = Inspector(path: path, tree: tree)
-        if tree.hasError { inspector.record(tree, "syntax", "Cannot parse Swift source") }
-        inspector.walk(tree)
-        facts += inspector.facts
-    }
-    FileHandle.standardOutput.write(try JSONEncoder().encode(facts))
-#else
-    print("Run InspectStarter on My Mac.")
 #endif

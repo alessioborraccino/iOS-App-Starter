@@ -54,13 +54,12 @@
             }
             try project(graph.name, tests: tests)
             try sources(targets)
-            let lint = try execute([starter.child("Scripts/dev").path, "lint", "--package", "Modules"], in: root)
-            if lint.status != 0 {
-                let details = (lint.output + lint.diagnostics)
-                    .replacingOccurrences(of: #"Another instance of SwiftPM .*?finished execution\.\.\."#, with: "", options: .regularExpression)
+            do {
+                try lintPackage(root.child("Modules"))
+            } catch {
+                let details = String(describing: error)
                     .replacingOccurrences(of: root.path + "/", with: "").replacingOccurrences(of: starter.path + "/", with: "")
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                report("test.lint", "Modules", details.isEmpty ? "Test lint or mock freshness check failed." : details)
+                report("test.lint", "Modules", details)
             }
         }
 

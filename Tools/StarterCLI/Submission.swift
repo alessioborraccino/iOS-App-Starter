@@ -4,7 +4,7 @@
     struct Submission {
         let root: URL
         let app: String
-        let isMinimal: Bool
+        let isSubmission: Bool
         let verificationScripts = ["verify-release", "VerifyPrivacy.swift"]
 
         func export(to output: URL) throws {
@@ -31,9 +31,13 @@
                 try manifest.write(text.replacing(dependency, with: #".package(name: "Starter", path: "../Packages/Starter")"#))
                 let package = stage.child("Packages/Starter")
                 try libraries(package, manifest: text)
-                if !isMinimal { try development(stage, package: package) }
+                if isSubmission {
+                    try prepareSubmission(stage)
+                } else {
+                    try development(stage, package: package)
+                }
                 for script in verificationScripts { try starter.child("Scripts/" + script).copy(to: stage.child("Scripts/" + script)) }
-                let audit = isMinimal ? "" : "Packages/Starter/Skills/ios-starter-audit/scripts/audit .\n"
+                let audit = isSubmission ? "" : "Packages/Starter/Skills/ios-starter-audit/scripts/audit .\n"
                 let verify = stage.child("Scripts/verify")
                 try verify.write(
                     assets.child("verify").read().replacingOccurrences(of: "__AUDIT__ .\n", with: audit)
@@ -52,7 +56,10 @@
                 return
             }
             try target.makeDirectory()
-            let excludedNames = [".git", ".build", "xcuserdata", "DerivedData", ".DS_Store", "AGENTS.md", "CLAUDE.md"]
+            var excludedNames = [".git", ".build", "xcuserdata", "DerivedData", ".DS_Store", "AGENTS.md", "CLAUDE.md"]
+            if isSubmission {
+                excludedNames += [".agents", ".codex", ".claude", ".cursor", ".cursorrules", "copilot-instructions.md"]
+            }
             for item in try source.children() {
                 let name = item.lastPathComponent
                 if excludedNames.contains(name) || name.hasPrefix(".env") || name.hasSuffix(".p12") || name.hasSuffix(".mobileprovision") { continue }
@@ -67,24 +74,24 @@
                 ("UI", #"dependencies: ["Core", "Networking"], exclude: ["README.md"], resources: [.process("Resources")]"#),
             ]
             var dependencies = [#".package(url: "https://github.com/hmlongco/Factory.git", from: "3.7.1")"#]
-            if !isMinimal || manifest.contains("\"AppLogging\"") {
+            if !isSubmission || manifest.contains("\"AppLogging\"") {
                 targets.append(("AppLogging", #"dependencies: ["Core", .product(name: "Logging", package: "swift-log")]"#))
                 dependencies.append(#".package(url: "https://github.com/apple/swift-log.git", from: "1.18.0")"#)
             }
-            if !isMinimal || manifest.contains("\"UITesting\"") {
+            if !isSubmission || manifest.contains("\"UITesting\"") {
                 targets.append(("UITesting", #"dependencies: ["UI", .product(name: "SnapshotTesting", package: "swift-snapshot-testing")]"#))
                 dependencies.append(#".package(url: "https://github.com/pointfreeco/swift-snapshot-testing.git", from: "1.18.0")"#)
             }
             for (name, _) in targets { try copy(starter.child("Sources/" + name), to: package.child("Sources/" + name)) }
             let products = targets.map { name, _ in ".library(name: \"\(name)\", targets: [\"\(name)\"])" }
             var modules = targets.map { name, options in ".target(name: \"\(name)\", \(options))" }
-            if !isMinimal {
+            if !isSubmission {
                 dependencies.append(#".package(url: "https://github.com/swiftlang/swift-syntax", from: "604.0.0")"#)
-                for tool in ["StarterCLI", "GenerateScene", "GenerateMocks", "InspectStarter", "LintTests"] {
-                    let syntax = ["GenerateMocks", "InspectStarter", "LintTests"].contains(tool) ? ["SwiftParser", "SwiftSyntax"] : []
-                    let imports = syntax.map { ".product(name: \"\($0)\", package: \"swift-syntax\", condition: .when(platforms: [.macOS]))" }
-                    modules.append(".executableTarget(name: \"\(tool)\", dependencies: [\(imports.joined(separator:", "))], path: \"Tools/\(tool)\")")
-                }
+                let imports = ["SwiftParser", "SwiftSyntax"]
+                    .map {
+                        ".product(name: \"\($0)\", package: \"swift-syntax\", condition: .when(platforms: [.macOS]))"
+                    }
+                modules.append(".executableTarget(name: \"StarterCLI\", dependencies: [\(imports.joined(separator: ", "))], path: \"Tools/StarterCLI\")")
             }
             let separator = ",\n        "
             try package.child("Package.swift")
@@ -144,11 +151,15 @@
         func readme(_ stage: URL) throws {
             let file = root.child("README.md")
             var notes = file.exists && !file.isLink ? try file.read() : "# \(app)\n"
-            notes = notes.components(separatedBy: "<!-- starter-development -->")[0].trimmingCharacters(in: .newlines) + "\n"
+            let development = try assets.child("Development.md.in").read()
+            // Remove only the bundled instructions. Authors may append notes or disclosures.
+            notes =
+                notes.replacingOccurrences(of: development.trimmingCharacters(in: .newlines), with: "")
+                .trimmingCharacters(in: .newlines) + "\n"
             if !notes.contains("## Reviewer setup") || !notes.contains("iOS App Starter") {
                 notes += try "\n" + assets.child("Reviewer.md.in").read().replacingOccurrences(of: "__APP__", with: app)
             }
-            if !isMinimal { notes += try "\n" + assets.child("Development.md.in").read() }
+            if !isSubmission { notes += "\n" + development }
             try stage.child("README.md").write(notes)
         }
     }

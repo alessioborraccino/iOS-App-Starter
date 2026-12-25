@@ -9,8 +9,12 @@ Run these commands from the repository root with Xcode 27.3.
 | `Scripts/dev lint` | Check Swift naming, test formatting, test conventions and mock freshness. Use `--package <path>` for one package. |
 | `Scripts/dev templates` | Link the Scene and Detail Scene Xcode templates and their matching test templates. |
 | `Scripts/dev test` | Run all tooling integration tests. Append `skills`, `naming`, `audit`, `scene` or `app` for one suite. |
-| `swift run GenerateMocks` | Regenerate mocks for Starter and Pokédex. |
-| `swift run GenerateScene` | [Generate a scene](../README.md#creating-a-swiftui-scene) with simple, medium, full or detail style. |
+| `swift run StarterCLI export APP_PATH OUTPUT [--submission]` | Create a development copy by default. Add `--submission` to omit development tools and remove generator instructions. Verify either copy with `OUTPUT/Scripts/verify`. |
+| `swift run StarterCLI lint [--package PATH]` | Run the same checks as `Scripts/dev lint`. |
+| `swift run StarterCLI lint tests [--fix] DIRECTORY` | Check test conventions and optionally fix spacing. |
+| `swift run StarterCLI lint names DIRECTORY` | Check naming conventions. |
+| `swift run StarterCLI generate mocks` | Regenerate mocks for Starter and Pokédex. |
+| `swift run StarterCLI generate scene` | [Generate a scene](../README.md#creating-a-swiftui-scene) with simple, medium, full or detail style. |
 
 Run `Scripts/dev test naming` to exercise the SwiftSyntax naming rules. The default lint command checks Starter, Pokédex, templates, tools and tests. Package mode checks that package’s Sources and Tests.
 
@@ -25,15 +29,15 @@ The tooling uses the Bash and Swift supplied with macOS and Xcode. Bash runs com
 | Change | Start here |
 | --- | --- |
 | Create a workspace or change its launch assets | [Workspace.swift](../Tools/StarterCLI/Workspace.swift) and [app templates](../Skills/ios-app-starter/assets) |
-| Add a feature or change scene wiring | [Feature.swift](../Tools/StarterCLI/Feature.swift) and [GenerateScene](../Tools/GenerateScene/main.swift) |
+| Add a feature or change scene wiring | [Feature.swift](../Tools/StarterCLI/Feature.swift) and [SceneGenerator.swift](../Tools/StarterCLI/SceneGenerator.swift) |
 | Generate a repository or service | [Domain.swift](../Tools/StarterCLI/Domain.swift) stages files. [DomainSchema.swift](../Tools/StarterCLI/DomainSchema.swift) validates fields and prepares template values. |
-| Add an audit rule | [Audit.swift](../Tools/StarterCLI/Audit.swift) checks project files. [SourceAudit.swift](../Tools/StarterCLI/SourceAudit.swift) checks facts from [InspectStarter](../Tools/InspectStarter/main.swift). |
+| Add an audit rule | [Audit.swift](../Tools/StarterCLI/Audit.swift) checks project files. [SourceAudit.swift](../Tools/StarterCLI/SourceAudit.swift) checks facts from [SourceInspector.swift](../Tools/StarterCLI/SourceInspector.swift). |
 | Change what an export contains | [Submission.swift](../Tools/StarterCLI/Submission.swift) and [verification template](../Skills/ios-app-starter/assets/verify) |
-| Check archived privacy declarations | [VerifyPrivacy.swift](VerifyPrivacy.swift) runs directly with Swift so minimal exports can verify themselves without building the CLI. |
+| Check archived privacy declarations | [VerifyPrivacy.swift](VerifyPrivacy.swift) runs directly with Swift so submissions can verify themselves without building the CLI. |
 
-Generators stage changes beside the app package so relative dependencies keep resolving. [Support.swift](../Tools/StarterCLI/Support.swift) publishes the affected paths and restores them if the audit fails. [PackageGraph.swift](../Tools/StarterCLI/PackageGraph.swift) decodes SwiftPM targets, syntax facts and test plans.
+Generators stage changes beside the app package so relative dependencies keep resolving. [Support.swift](../Tools/StarterCLI/Support.swift) publishes the affected paths and restores them if the audit fails. [PackageGraph.swift](../Tools/StarterCLI/PackageGraph.swift) decodes SwiftPM targets and test plans.
 
-Run `Scripts/dev test audit` after changing rules or rollback. Run `Scripts/dev test app` after changing generation or export. It builds a sample app, moves a development export, extends it with its bundled tools and verifies a minimal export. These are host-side checks. The two simulator test plans cover the libraries and Pokédex.
+Run `Scripts/dev test audit` after changing rules or rollback. Run `Scripts/dev test app` after changing generation or export. It builds a sample app, moves a development export, extends it with its bundled tools and verifies a submission. These are host-side checks. The two simulator test plans cover the libraries and Pokédex.
 
 To refresh the example's search labels, run `swift Example/Scripts/UpdatePokemonNames.swift /path/to/data/v2/csv` with the PokéAPI CSV directory. This replaces `Names.json` and `TypeNames.json` in `PokedexCore/PokemonService/Resources`. Review both diffs.
 
@@ -47,7 +51,7 @@ Run `git config --local core.hooksPath .githooks` once per trusted clone. Hooks 
 
 # Generating mocks
 
-From the package root, run `swift run GenerateMocks`, or select the **GenerateMocks** scheme with **My Mac** in Xcode and press Run. SwiftPM provides SwiftParser and SwiftSyntax for GenerateMocks, LintTests and InspectStarter on macOS. The first run may compile these dependencies. Set `DEVELOPER_DIR` to choose a specific Xcode.
+From the package root, run `swift run StarterCLI generate mocks`, or run the **StarterCLI** scheme on **My Mac** with the arguments `generate mocks`. SwiftPM provides SwiftParser and SwiftSyntax for StarterCLI on macOS. The first run may compile these dependencies. Set `DEVELOPER_DIR` to choose a specific Xcode.
 
 Add a standalone marker directly above a top-level protocol in a Swift file under `Sources/<Target>/` or `Example/Modules/Sources/<Target>/`.
 
@@ -58,7 +62,7 @@ public protocol RemoteLogger: Sendable {
 }
 ```
 
-Regenerate each target's `Sources/<Target>/Mocks.generated.swift`. Run `swift run GenerateMocks --check` in CI to fail on stale output without writing files. Removing the last marker deletes that target's generated file on the next generation.
+Regenerate each target's `Sources/<Target>/Mocks.generated.swift`. Run `swift run StarterCLI generate mocks --check` in CI to fail on stale output without writing files. Removing the last marker deletes that target's generated file on the next generation.
 
 ```swift
 let mock = RemoteLoggerMock()

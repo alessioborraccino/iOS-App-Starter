@@ -17,20 +17,20 @@ expect_failure() {
 }
 
 create_workspace() {
-    "$generator" create Sample "$app" --bundle-id com.example.Sample --style simple
-    "$generator" create Sample "$work/Replica" --bundle-id com.example.Sample --style simple
+    "$generator" create app Sample "$app" --bundle-id com.example.Sample --style simple
+    "$generator" create app Sample "$work/Replica" --bundle-id com.example.Sample --style simple
     diff -r "$app" "$work/Replica"
     cmp Skills/ios-app-starter/assets/PrivacyInfo.xcprivacy "$app/Sample/PrivacyInfo.xcprivacy"
     swift -swift-version 6 Scripts/tests/CheckGuide.swift "$app"
     expect_failure Skills/ios-starter-testing/scripts/test-target "$app" MissingTests
-    expect_failure "$generator" create Sample "$app"
+    expect_failure "$generator" create app Sample "$app"
 }
 
 check_features() {
-    "$generator" add-feature "$app" About --style medium
-    "$generator" add-feature "$app" Detail --style full
+    "$generator" generate feature "$app" About --style medium
+    "$generator" generate feature "$app" Detail --style full
     grep -Fq '.library(name: .navigation)' "$manifest"
-    "$generator" add-feature "$app" ItemDetails --style detail
+    "$generator" generate feature "$app" ItemDetails --style detail
     navigation="$package/Sources/SampleNavigation/RootView.swift"
     grep -Fq '@State private var itemDetailsSelection: ItemDetailsScreen.Context?' "$navigation"
     grep -Fq '.navigationDestination(item: $itemDetailsSelection)' "$navigation"
@@ -47,7 +47,7 @@ check_features() {
         grep -Fq ".module(.sample$feature)" "$manifest"
         grep -Fq ".testTarget(for: .sample$feature)" "$manifest"
     done
-    expect_failure "$generator" add-feature "$app" About
+    expect_failure "$generator" generate feature "$app" About
 }
 
 check_repositories() {
@@ -77,8 +77,8 @@ check_mock_freshness() {
     [[ ! -e "$package/Sources/SampleAbout/InvalidRepository.swift" ]]
     mock="$package/Sources/SampleAbout/Mocks.generated.swift"
     echo '// stale' >> "$mock"
-    expect_failure swift run GenerateMocks --package "$package" --check
-    swift run GenerateMocks --package "$package"
+    expect_failure swift run StarterCLI generate mocks --package "$package" --check
+    swift run StarterCLI generate mocks --package "$package"
     Scripts/dev lint --package "$package"
 }
 
@@ -108,6 +108,8 @@ verify_exports() {
     expect_failure "$generator" export "$app" "$submission"
     [[ -f "$submission/Packages/Starter/Sources/Core/PrivacyInfo.xcprivacy" ]]
     [[ -f "$submission/AGENTS.md" && -d "$submission/Packages/Starter/Tools" ]]
+    [[ -f "$submission/Packages/Starter/Tools/StarterCLI/main.swift" ]]
+    [[ $(grep -c '\.executableTarget(' "$submission/Packages/Starter/Package.swift") -eq 1 ]]
     for skill in Skills/ios-*; do
         [[ -f "$submission/.agents/skills/${skill##*/}/SKILL.md" ]]
         [[ -f "$submission/Packages/Starter/$skill/SKILL.md" ]]
@@ -117,16 +119,26 @@ verify_exports() {
     [[ -f "$submission/Modules/Sources/SampleDetail/Scenes/Detail/DetailInteractor.swift" ]]
     mv "$submission" "$work/Moved"
     local_generator="$work/Moved/Packages/Starter/Skills/ios-app-starter/scripts/starter"
-    "$local_generator" add-feature "$work/Moved" Favorites --style medium
+    "$local_generator" generate feature "$work/Moved" Favorites --style medium
     grep -q 'favoritesConfigurator.makeScreen()' "$work/Moved/Modules/Sources/SampleNavigation/RootView.swift"
     "$work/Moved/Scripts/verify"
-    minimal="$work/Minimal"
-    "$local_generator" export "$work/Moved" "$minimal" --minimal
-    [[ ! -e "$minimal/AGENTS.md" && ! -e "$minimal/CLAUDE.md" && ! -e "$minimal/.agents" ]]
-    [[ ! -e "$minimal/Packages/Starter/Tools" && ! -e "$minimal/Packages/Starter/Skills" ]]
-    [[ ! -e "$minimal/Packages/Starter/Sources/AppLogging" ]]
-    [[ -f "$minimal/Modules/Sources/SampleFavorites/Scenes/Favorites/FavoritesScreen.swift" ]]
-    "$minimal/Scripts/verify"
+    review="$work/Submission"
+    printf '\n## Author notes\nKeep this disclosure.\n' >> "$work/Moved/README.md"
+    "$local_generator" export "$work/Moved" "$review" --submission
+    [[ ! -e "$review/AGENTS.md" && ! -e "$review/CLAUDE.md" && ! -e "$review/.agents" ]]
+    [[ ! -e "$review/Packages/Starter/Tools" && ! -e "$review/Packages/Starter/Skills" ]]
+    [[ ! -e "$review/Packages/Starter/Sources/AppLogging" ]]
+    [[ -f "$review/Modules/Sources/SampleFavorites/Scenes/Favorites/FavoritesScreen.swift" ]]
+    if grep -Eq 'swift-syntax|executableTarget' "$review/Packages/Starter/Package.swift"; then exit 1; fi
+    grep -Fq 'Keep this disclosure.' "$review/README.md"
+    grep -Fq 'iOS App Starter' "$review/README.md"
+    grep -Fq '// Feature links' "$work/Moved/Modules/Sources/SampleNavigation/RootView.swift"
+    grep -Fq 'class ItemServiceMock' "$review/Modules/Sources/SampleAbout/Mocks.generated.swift"
+    if grep -REn --include='*.swift' --include='*.md' 'StarterCLI|Scripts/dev|/// @mocked|// Feature (targets|modules|dependencies|imports|properties|links|destinations)|starter-development|AGENTS.md' "$review"; then
+        echo "Development instructions remain in the submission." >&2
+        exit 1
+    fi
+    "$review/Scripts/verify"
 }
 
 create_workspace
